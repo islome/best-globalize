@@ -59,7 +59,7 @@ async function CountryContent({ params }: { params: PageProps<"/countries/[slug]
 
   return (
     <>
-      <section className="relative overflow-hidden bg-ink-900 pt-36 pb-20 text-white sm:pt-44">
+      <section className="relative overflow-hidden bg-ink-900 pt-28 pb-20 text-white sm:pt-32">
         <div className="pointer-events-none absolute inset-0 bg-dots-light opacity-40 mask-fade-b" />
         <div className="pointer-events-none absolute -top-32 -right-20 size-[520px] rounded-full bg-orange-500/30 blur-[120px]" />
         <span
@@ -78,23 +78,25 @@ async function CountryContent({ params }: { params: PageProps<"/countries/[slug]
               <ArrowLeft className="size-4" /> Barcha davlatlar
             </Link>
           </Reveal>
-          <div className="mt-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <Reveal effect="zoom">
-                <span className="grid size-24 place-items-center rounded-3xl bg-white/10 text-6xl ring-1 ring-white/15 backdrop-blur">
-                  {country.flag}
-                </span>
-              </Reveal>
-              <Reveal delay={100}>
-                <Badge variant="dark" className="mt-8">
-                  {country.region}
-                </Badge>
-              </Reveal>
-              <Reveal delay={160}>
-                <h1 className="mt-4 text-6xl font-semibold tracking-tight sm:text-7xl lg:text-8xl">
-                  {country.name}
-                </h1>
-              </Reveal>
+              <div className="flex items-center gap-5 sm:gap-7">
+                <Reveal effect="zoom" className="shrink-0">
+                  <span className="grid size-20 place-items-center rounded-3xl bg-white/10 text-5xl ring-1 ring-white/15 backdrop-blur sm:size-24 sm:text-6xl">
+                    {country.flag}
+                  </span>
+                </Reveal>
+                <div className="min-w-0">
+                  <Reveal delay={100}>
+                    <Badge variant="dark">{country.region}</Badge>
+                  </Reveal>
+                  <Reveal delay={160}>
+                    <h1 className="mt-3 text-5xl font-semibold tracking-tight sm:text-7xl lg:text-8xl">
+                      {country.name}
+                    </h1>
+                  </Reveal>
+                </div>
+              </div>
               <Reveal delay={220}>
                 <p className="mt-6 max-w-xl text-lg text-white/65">{country.summary}</p>
               </Reveal>

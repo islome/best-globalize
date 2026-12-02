@@ -9,13 +9,10 @@ export const site = {
   branch: "Namangan filiali",
   legalName: "Best Globalize XBA",
   tagline: "Xalqaro mehnat bozorida ishonchli hamkoringiz",
-  url: "https://namglobalhr.uz",
+  url: "https://namglobalize.uz",
   description:
     "Best Globalize Namangan filiali — chet elda qonuniy ish topish, hujjatlar tayyorlash, viza va ishga joylashishda professional yordam.",
-  phones: [
-    { label: "+998 95 344 99 90", href: "tel:+998953449990" },
-    { label: "+998 99 282 99 90", href: "tel:+998992829990" },
-  ],
+  phones: [{ label: "+998 97 520 57 77", href: "tel:+998975205777" }],
   email: "akrommannonov@gmail.com",
   address: "Namangan sh., Boburshox ko‘chasi, 94-uy",
   landmark: "Lola-Chorsu yo‘lida, eski “Tamanno” oshxonasi yonida",
@@ -25,7 +22,8 @@ export const site = {
   hours: { days: "Dushanba – Shanba", time: "09:00 – 18:00", closed: "Yakshanba — dam olish" },
   socials: {
     telegram: "https://t.me/migrationuz",
-    telegramConsult: "https://t.me/NAMANGAN2308",
+    /** "Bepul konsultatsiya" button in the header. Empty → the button shows but goes nowhere (link TBD). */
+    telegramConsult: "" as string,
     whatsapp: "https://wa.me/998972307500",
     instagram: "https://www.instagram.com/globalagency_hr",
   },

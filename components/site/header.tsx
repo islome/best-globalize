@@ -78,10 +78,10 @@ export function Header() {
             {site.phones[0].label}
           </a>
           <Button asChild className="hidden sm:inline-flex">
-            <a href={site.socials.telegramConsult} target="_blank" rel="noopener noreferrer">
+            <ConsultLink>
               Bepul konsultatsiya
               <ArrowUpRight className="transition-transform duration-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
-            </a>
+            </ConsultLink>
           </Button>
 
           <Sheet>
@@ -119,10 +119,10 @@ export function Header() {
               </nav>
               <div className="mt-auto space-y-3 border-t p-5">
                 <Button asChild className="w-full" size="lg">
-                  <a href={site.socials.telegramConsult} target="_blank" rel="noopener noreferrer">
+                  <ConsultLink>
                     <TelegramIcon className="size-4" />
                     Bepul konsultatsiya
-                  </a>
+                  </ConsultLink>
                 </Button>
                 <Button asChild variant="outline" className="w-full" size="lg">
                   <a href={site.phones[0].href}>
@@ -136,5 +136,22 @@ export function Header() {
         </div>
       </div>
     </header>
+  );
+}
+
+/** Links to site.socials.telegramConsult; while that's empty, renders a plain button that does nothing. */
+function ConsultLink({ children, ...props }: React.ComponentProps<"a">) {
+  const href = site.socials.telegramConsult;
+  if (!href) {
+    return (
+      <button type="button" {...(props as React.ComponentProps<"button">)}>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" {...props}>
+      {children}
+    </a>
   );
 }
