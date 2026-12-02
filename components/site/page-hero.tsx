@@ -1,0 +1,68 @@
+import * as React from "react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+
+import { Reveal } from "@/components/site/reveal";
+import { Eyebrow } from "@/components/site/section";
+
+export function PageHero({
+  eyebrow,
+  title,
+  text,
+  crumbs = [],
+  children,
+}: {
+  eyebrow: string;
+  title: React.ReactNode;
+  text?: React.ReactNode;
+  crumbs?: { href?: string; label: string }[];
+  children?: React.ReactNode;
+}) {
+  return (
+    <section className="relative overflow-hidden bg-gradient-to-b from-baby-100 via-baby-50 to-white pt-36 pb-16 sm:pt-44 sm:pb-20">
+      <div className="pointer-events-none absolute inset-0 bg-dots mask-fade-b opacity-60" />
+      <div className="pointer-events-none absolute -top-24 -right-24 size-[460px] rounded-full bg-orange-300/30 blur-[110px]" />
+      <div className="pointer-events-none absolute top-40 -left-32 size-[360px] rounded-full bg-baby-300/50 blur-[100px]" />
+
+      <div className="container-page relative">
+        <Reveal effect="fade">
+          <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Link href="/" className="transition hover:text-ink-900">
+              Bosh sahifa
+            </Link>
+            {crumbs.map((c) => (
+              <React.Fragment key={c.label}>
+                <ChevronRight className="size-3.5 opacity-50" />
+                {c.href ? (
+                  <Link href={c.href} className="transition hover:text-ink-900">
+                    {c.label}
+                  </Link>
+                ) : (
+                  <span className="font-semibold text-ink-900">{c.label}</span>
+                )}
+              </React.Fragment>
+            ))}
+          </nav>
+        </Reveal>
+        <Reveal>
+          <Eyebrow>{eyebrow}</Eyebrow>
+        </Reveal>
+        <Reveal delay={80}>
+          <h1 className="mt-5 max-w-4xl text-5xl leading-[1.02] font-semibold text-ink-900 sm:text-6xl lg:text-7xl">
+            {title}
+          </h1>
+        </Reveal>
+        {text && (
+          <Reveal delay={160}>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">{text}</p>
+          </Reveal>
+        )}
+        {children && (
+          <Reveal delay={240} className="mt-10">
+            {children}
+          </Reveal>
+        )}
+      </div>
+    </section>
+  );
+}
