@@ -40,7 +40,16 @@ if (!secret || !/^[A-Za-z0-9_-]{16,256}$/.test(secret)) {
   process.exit(1);
 }
 
-const url = `${arg.replace(/\/$/, "")}/api/telegram`;
+let url = `${arg.replace(/\/$/, "")}/api/telegram`;
+// Telegram does not follow redirects (e.g. apex → www), so resolve them up front.
+for (let i = 0; i < 3; i++) {
+  const res = await fetch(url, { method: "POST", redirect: "manual" });
+  const location = res.headers.get("location");
+  if (res.status < 300 || res.status >= 400 || !location) break;
+  const next = new URL(location, url).toString();
+  console.log(`${url} redirects to ${next} — using that instead.`);
+  url = next;
+}
 await call("setWebhook", {
   url,
   secret_token: secret,
