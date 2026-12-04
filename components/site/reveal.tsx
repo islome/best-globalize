@@ -25,6 +25,7 @@ export function Reveal({
   delay = 0,
   duration = 800,
   as: Tag = "div",
+  onAnimationEnd,
   ...rest
 }: {
   children: React.ReactNode;
@@ -36,6 +37,10 @@ export function Reveal({
 } & React.HTMLAttributes<HTMLElement>) {
   const ref = React.useRef<HTMLElement>(null);
   const [visible, setVisible] = React.useState(false);
+  // Once the enter animation has played, drop its classes: the final keyframe leaves
+  // `filter: blur(0)` + `transform` on the wrapper, and a filter clips children's box-shadows
+  // to the wrapper's square box (a visible rectangle behind rounded cards).
+  const [done, setDone] = React.useState(false);
 
   React.useEffect(() => {
     const el = ref.current;
@@ -57,8 +62,12 @@ export function Reveal({
     <Tag
       ref={ref}
       data-reveal={visible ? "shown" : "hidden"}
-      className={cn(visible && effects[effect], "fill-mode-both ease-out", className)}
+      className={cn(visible && !done && effects[effect], "fill-mode-both ease-out", className)}
       style={{ animationDelay: `${delay}ms`, animationDuration: `${duration}ms` }}
+      onAnimationEnd={(e: React.AnimationEvent<HTMLElement>) => {
+        if (e.target === e.currentTarget) setDone(true);
+        onAnimationEnd?.(e);
+      }}
       {...rest}
     >
       {children}

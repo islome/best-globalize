@@ -10,6 +10,7 @@ const columns = [
     title: "Havolalar",
     links: [
       { href: "/countries", label: "Davlatlar" },
+      { href: "/vacancies", label: "Vakansiyalar" },
       { href: "/services", label: "Xizmatlar" },
       { href: "/guide", label: "Qo‘llanma" },
       { href: "/blog", label: "Blog" },

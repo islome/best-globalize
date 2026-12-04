@@ -14,11 +14,10 @@ export const site = {
     "Best Globalize Namangan filiali — chet elda qonuniy ish topish, hujjatlar tayyorlash, viza va ishga joylashishda professional yordam.",
   phones: [{ label: "+998 97 520 57 77", href: "tel:+998975205777" }],
   email: "akrommannonov@gmail.com",
-  address: "Namangan sh., Boburshox ko‘chasi, 94-uy",
-  landmark: "Lola-Chorsu yo‘lida, eski “Tamanno” oshxonasi yonida",
-  mapUrl: "https://maps.app.goo.gl/KVC3U6Umex9GwDYKA",
-  mapEmbed:
-    "https://maps.google.com/maps?q=Namangan%2C%20Boburshox%20ko%27chasi%2094&z=16&output=embed",
+  address: "To‘raqo‘rg‘on, Namangan viloyati",
+  landmark: "Google Maps kodi: 2G36+H9J",
+  mapUrl: "https://www.google.com/maps/search/?api=1&query=2G36%2BH9J%20Toraqorgon%2C%20Uzbekistan",
+  mapEmbed: "https://maps.google.com/maps?q=2G36%2BH9J%20Toraqorgon%2C%20Uzbekistan&z=16&output=embed",
   hours: { days: "Dushanba – Shanba", time: "09:00 – 18:00", closed: "Yakshanba — dam olish" },
   socials: {
     telegram: "https://t.me/migrationuz",
@@ -31,6 +30,7 @@ export const site = {
 
 export const nav = [
   { href: "/countries", label: "Davlatlar" },
+  { href: "/vacancies", label: "Vakansiyalar" },
   { href: "/services", label: "Xizmatlar" },
   { href: "/guide", label: "Qo‘llanma" },
   { href: "/blog", label: "Blog" },
@@ -154,190 +154,6 @@ export const services: {
   },
 ];
 
-export type Region = "Yevropa" | "Osiyo" | "Yaqin Sharq" | "MDH";
-
-export type Country = {
-  slug: string;
-  name: string;
-  flag: string;
-  code: string;
-  region: Region;
-  jobs: string[];
-  salary: string | null;
-  visa: string | null;
-  popular?: boolean;
-  summary: string;
-  /** true when salary / visa data comes from the official guide table */
-  verified: boolean;
-};
-
-export const countries: Country[] = [
-  {
-    slug: "germaniya",
-    name: "Germaniya",
-    flag: "🇩🇪",
-    code: "DE",
-    region: "Yevropa",
-    jobs: ["Muhandis", "Hamshira", "IT mutaxassis"],
-    salary: "€2,000",
-    visa: "4–8 hafta",
-    popular: true,
-    summary:
-      "Yevropaning eng kuchli iqtisodiyoti. Malakali mutaxassislar — muhandislar, hamshiralar va IT xodimlariga yuqori talab.",
-    verified: true,
-  },
-  {
-    slug: "polsha",
-    name: "Polsha",
-    flag: "🇵🇱",
-    code: "PL",
-    region: "Yevropa",
-    jobs: ["Ishlab chiqarish", "Qurilish", "Logistika"],
-    salary: "€1,200",
-    visa: "2–4 hafta",
-    popular: true,
-    summary:
-      "Tez rasmiylashtiriladigan viza va ishlab chiqarish, qurilish hamda logistika sohalarida keng imkoniyatlar.",
-    verified: true,
-  },
-  {
-    slug: "chexiya",
-    name: "Chexiya",
-    flag: "🇨🇿",
-    code: "CZ",
-    region: "Yevropa",
-    jobs: ["Fabrika", "Ombor", "Restoran"],
-    salary: "€1,100",
-    visa: "3–6 hafta",
-    popular: true,
-    summary:
-      "Markaziy Yevropadagi barqaror mehnat bozori: fabrika, ombor va restoran sohalarida doimiy vakansiyalar.",
-    verified: true,
-  },
-  {
-    slug: "janubiy-koreya",
-    name: "Janubiy Koreya",
-    flag: "🇰🇷",
-    code: "KR",
-    region: "Osiyo",
-    jobs: ["Ishlab chiqarish", "Elektron sanoat"],
-    salary: "$1,800",
-    visa: "6–12 hafta",
-    popular: true,
-    summary:
-      "Yuqori texnologiyali ishlab chiqarish va elektron sanoat. Barqaror maosh va zamonaviy ish sharoitlari.",
-    verified: true,
-  },
-  {
-    slug: "baa",
-    name: "BAA",
-    flag: "🇦🇪",
-    code: "AE",
-    region: "Yaqin Sharq",
-    jobs: ["Qurilish", "Xizmat ko‘rsatish", "IT", "Tibbiyot"],
-    salary: "$1,500",
-    visa: "2–4 hafta",
-    popular: true,
-    summary:
-      "Birlashgan Arab Amirliklari — qurilish, xizmat ko‘rsatish, IT va tibbiyot sohalarida tez rivojlanayotgan bozor.",
-    verified: true,
-  },
-  {
-    slug: "vengriya",
-    name: "Vengriya",
-    flag: "🇭🇺",
-    code: "HU",
-    region: "Yevropa",
-    jobs: ["Avtomobil sanoati", "Logistika"],
-    salary: "€1,000",
-    visa: "3–5 hafta",
-    popular: true,
-    summary:
-      "Avtomobil sanoati va logistika markazi. Yevropa Ittifoqida ishlash uchun qulay boshlang‘ich nuqta.",
-    verified: true,
-  },
-  {
-    slug: "rossiya",
-    name: "Rossiya",
-    flag: "🇷🇺",
-    code: "RU",
-    region: "MDH",
-    jobs: ["Qurilish"],
-    salary: null,
-    visa: null,
-    summary:
-      "Yirik qurilish kompaniyasi uchun birinchi tanlov e’lon qilingan. Batafsil shartlar uchun biz bilan bog‘laning.",
-    verified: false,
-  },
-  {
-    slug: "xorvatiya",
-    name: "Xorvatiya",
-    flag: "🇭🇷",
-    code: "HR",
-    region: "Yevropa",
-    jobs: ["Qurilish", "Turizm va xizmat"],
-    salary: null,
-    visa: null,
-    summary:
-      "Adriatika sohilidagi Yevropa Ittifoqi davlati. Mavjud vakansiyalar va shartlar haqida mutaxassisdan so‘rang.",
-    verified: false,
-  },
-  {
-    slug: "bolgariya",
-    name: "Bolgariya",
-    flag: "🇧🇬",
-    code: "BG",
-    region: "Yevropa",
-    jobs: ["Ishlab chiqarish", "Xizmat ko‘rsatish"],
-    salary: null,
-    visa: null,
-    summary:
-      "Yevropa Ittifoqi davlati. Mavjud vakansiyalar va shartlar haqida mutaxassisdan so‘rang.",
-    verified: false,
-  },
-  {
-    slug: "serbiya",
-    name: "Serbiya",
-    flag: "🇷🇸",
-    code: "RS",
-    region: "Yevropa",
-    jobs: ["Qurilish", "Ishlab chiqarish"],
-    salary: null,
-    visa: null,
-    summary:
-      "Bolqon yarimorolidagi rivojlanayotgan bozor. Mavjud vakansiyalar va shartlar haqida mutaxassisdan so‘rang.",
-    verified: false,
-  },
-  {
-    slug: "slovakiya",
-    name: "Slovakiya",
-    flag: "🇸🇰",
-    code: "SK",
-    region: "Yevropa",
-    jobs: ["Avtomobil sanoati", "Ishlab chiqarish"],
-    salary: null,
-    visa: null,
-    summary:
-      "Markaziy Yevropadagi sanoat davlati. Mavjud vakansiyalar va shartlar haqida mutaxassisdan so‘rang.",
-    verified: false,
-  },
-  {
-    slug: "isroil",
-    name: "Isroil",
-    flag: "🇮🇱",
-    code: "IL",
-    region: "Yaqin Sharq",
-    jobs: ["Qurilish", "Qishloq xo‘jaligi"],
-    salary: null,
-    visa: null,
-    summary:
-      "Yaqin Sharqdagi yuqori maoshli bozor. Mavjud vakansiyalar va shartlar haqida mutaxassisdan so‘rang.",
-    verified: false,
-  },
-];
-
-export const regions: Region[] = ["Yevropa", "Osiyo", "Yaqin Sharq", "MDH"];
-
 export const warnings = [
   {
     title: "Pasport muddati",
@@ -381,7 +197,7 @@ export const faqs = [
   },
   {
     q: "Qaysi davlatlarga ishga jo‘natasiz?",
-    a: "Germaniya, Polsha, Chexiya, Vengriya, Janubiy Koreya, BAA, shuningdek Rossiya, Xorvatiya, Bolgariya, Serbiya, Slovakiya, Isroil va boshqa davlatlar. Ro‘yxat ish beruvchilar talabiga qarab yangilanib boradi.",
+    a: "Hozirda ochiq yo‘nalishlarning to‘liq ro‘yxati “Davlatlar” sahifasida — har bir davlat bo‘yicha maosh, viza muddati, talablar va ish turlari bilan. Ro‘yxat ish beruvchilar talabiga qarab yangilanib boradi.",
   },
   {
     q: "Butun jarayon qancha vaqt oladi?",

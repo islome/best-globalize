@@ -1,14 +1,15 @@
 "use server";
 
 import { goals, type LeadState } from "@/lib/leads";
-import { broadcast, escapeHtml } from "@/lib/telegram";
 
 const GENERIC_ERROR =
   "Xatolik yuz berdi. Iltimos, qayta urinib ko‘ring yoki bizga qo‘ng‘iroq qiling.";
 
 /**
  * Handles the "Ariza" form: saves the lead into the Supabase `users` table
- * (columns: full_name, number, intention) and sends it to Telegram.
+ * (columns: full_name, number, intention).
+ * The Telegram alert is sent by the existing notification set up on that table, not from here —
+ * sending it here as well made every lead arrive twice.
  *
  * Uses `Prefer: return=minimal` — the equivalent of NOT calling `.select()` after `.insert()`:
  * RLS on `users` only allows INSERT (SELECT is closed), so asking for the inserted row back would fail.
@@ -29,12 +30,10 @@ export async function submitLead(_prev: LeadState, formData: FormData): Promise<
   }
 
   const lead = { name, number, goal };
-  const [db, tg] = await Promise.allSettled([saveToSupabase(lead), sendToTelegram(lead)]);
-  if (db.status === "rejected") console.error("[lead] Supabase:", db.reason);
-  if (tg.status === "rejected") console.error("[lead] Telegram:", tg.reason);
-
-  // The lead counts as received if at least one channel got it.
-  if (db.status === "rejected" && tg.status === "rejected") {
+  try {
+    await saveToSupabase(lead);
+  } catch (err) {
+    console.error("[lead] Supabase:", err);
     return { status: "error", values, message: GENERIC_ERROR };
   }
 
@@ -70,18 +69,4 @@ async function saveToSupabase({ name, number, goal }: Lead) {
     const detail = await res.text().catch(() => "");
     throw new Error(`Supabase insert failed (${res.status}): ${detail}`);
   }
-}
-
-/** Sends the lead to the admins and every subscribed staff member (see lib/telegram.ts). */
-async function sendToTelegram({ name, number, goal }: Lead) {
-  const phone = `+998 ${number.slice(0, 2)} ${number.slice(2, 5)} ${number.slice(5, 7)} ${number.slice(7)}`;
-  await broadcast(
-    [
-      "🆕 <b>Yangi ariza</b>",
-      "",
-      `👤 <b>Ism:</b> ${escapeHtml(name)}`,
-      `📞 <b>Telefon:</b> ${phone}`,
-      `🎯 <b>Maqsad:</b> ${escapeHtml(goal)}`,
-    ].join("\n")
-  );
 }

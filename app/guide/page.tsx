@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, CheckCircle2, Phone } from "lucide-react";
 
-import { countries, documents, site, warnings } from "@/lib/site";
+import { documents, site, warnings } from "@/lib/site";
+import { getCountries } from "@/lib/countries";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -26,8 +27,8 @@ export const metadata: Metadata = {
     "Xorijga ishlashga chiqish bo‘yicha qadamma-qadam yo‘riqnoma: bosqichlar, muddatlar, davlatlar jadvali, hujjatlar ro‘yxati va muhim ogohlantirishlar.",
 };
 
-export default function GuidePage() {
-  const table = countries.filter((c) => c.verified);
+export default async function GuidePage() {
+  const table = await getCountries();
 
   return (
     <>
@@ -95,7 +96,7 @@ export default function GuidePage() {
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="pl-6">Mamlakat</TableHead>
                     <TableHead>Ish turlari</TableHead>
-                    <TableHead>Min. maosh</TableHead>
+                    <TableHead>Maosh</TableHead>
                     <TableHead>Viza muddati</TableHead>
                     <TableHead className="pr-6 text-right">
                       <span className="sr-only">Batafsil</span>
@@ -104,23 +105,23 @@ export default function GuidePage() {
                 </TableHeader>
                 <TableBody>
                   {table.map((c) => (
-                    <TableRow key={c.slug} className="group">
+                    <TableRow key={c.id} className="group">
                       <TableCell className="pl-6">
                         <span className="flex items-center gap-3 font-display text-base font-semibold whitespace-nowrap text-ink-900">
                           <span className="text-2xl">{c.flag}</span>
                           {c.name}
                         </span>
                       </TableCell>
-                      <TableCell className="min-w-56 text-ink-700">{c.jobs.join(", ")}</TableCell>
+                      <TableCell className="min-w-56 text-ink-700">{c.popular_jobs.join(", ") || "—"}</TableCell>
                       <TableCell>
                         <span className="rounded-full bg-orange-50 px-3 py-1 font-display font-semibold whitespace-nowrap text-orange-700 ring-1 ring-orange-200">
-                          {c.salary}
+                          {c.salary ?? "So‘rov bo‘yicha"}
                         </span>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-ink-700">{c.visa}</TableCell>
+                      <TableCell className="whitespace-nowrap text-ink-700">{c.visa_duration ?? "Aniqlanadi"}</TableCell>
                       <TableCell className="pr-6 text-right">
                         <Link
-                          href={`/countries/${c.slug}`}
+                          href={`/countries/${c.id}`}
                           aria-label={`${c.name} haqida batafsil`}
                           className="inline-grid size-9 place-items-center rounded-full border border-ink-900/10 transition group-hover:border-transparent group-hover:bg-primary"
                         >

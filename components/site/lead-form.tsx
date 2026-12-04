@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 
 import { submitLead } from "@/app/register/actions";
 import { goals, type LeadState } from "@/lib/leads";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SuccessAnimation } from "@/components/site/success-animation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const initial: LeadState = { status: "idle" };
@@ -25,12 +26,9 @@ export function LeadForm() {
 
   if (state.status === "success") {
     return (
-      <div className="flex flex-col items-center py-10 text-center animate-in fade-in zoom-in-95 duration-500">
-        <span className="relative grid size-20 place-items-center rounded-full bg-primary">
-          <span className="absolute inset-0 animate-pulse-ring rounded-full bg-orange-400/60" />
-          <CheckCircle2 className="relative size-9 text-ink-900" />
-        </span>
-        <h3 className="mt-6 font-display text-2xl font-semibold text-ink-900">Ariza yuborildi!</h3>
+      <div role="status" className="flex flex-col items-center pt-2 pb-10 text-center animate-in fade-in duration-500">
+        <SuccessAnimation className="size-40 sm:size-44" />
+        <h3 className="mt-2 font-display text-2xl font-semibold text-ink-900">Ariza yuborildi!</h3>
         <p className="mt-2 max-w-sm text-muted-foreground">{state.message}</p>
         <Button asChild variant="outline" className="mt-8">
           <Link href="/countries">Davlatlarni ko‘rish</Link>

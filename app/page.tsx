@@ -14,7 +14,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { countries, formatDate, posts, services, site } from "@/lib/site";
+import { formatDate, posts, services, site } from "@/lib/site";
+import { getCountries } from "@/lib/countries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/reveal";
@@ -27,8 +28,9 @@ import { ServiceCard } from "@/components/site/service-card";
 import { CtaBanner } from "@/components/site/cta-banner";
 import { TelegramIcon } from "@/components/site/brand-icons";
 
-export default function HomePage() {
-  const popular = countries.filter((c) => c.popular);
+export default async function HomePage() {
+  const countries = await getCountries();
+  const popular = countries.slice(0, 6);
   const [featured, ...rest] = posts;
 
   return (
@@ -123,8 +125,8 @@ export default function HomePage() {
           <div className="flex shrink-0 animate-marquee items-center gap-10 pr-10 hover:[animation-play-state:paused]">
             {[...countries, ...countries].map((c, i) => (
               <Link
-                key={`${c.slug}-${i}`}
-                href={`/countries/${c.slug}`}
+                key={`${c.id}-${i}`}
+                href={`/countries/${c.id}`}
                 aria-hidden={i >= countries.length}
                 tabIndex={i >= countries.length ? -1 : undefined}
                 className="flex shrink-0 items-center gap-3 font-display text-2xl font-semibold whitespace-nowrap text-ink-900/80 transition hover:text-orange-600"
@@ -164,7 +166,7 @@ export default function HomePage() {
 
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {popular.map((c, i) => (
-            <Reveal key={c.slug} delay={(i % 3) * 100}>
+            <Reveal key={c.id} delay={(i % 3) * 100}>
               <CountryCard country={c} />
             </Reveal>
           ))}
