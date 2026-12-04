@@ -11,12 +11,15 @@ export function PageHero({
   text,
   crumbs = [],
   children,
+  aside,
 }: {
   eyebrow: string;
   title: React.ReactNode;
   text?: React.ReactNode;
   crumbs?: { href?: string; label: string }[];
   children?: React.ReactNode;
+  /** Optional illustration: under the text on small screens, to the right of the heading on large ones */
+  aside?: React.ReactNode;
 }) {
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-baby-100 via-baby-50 to-white pt-36 pb-16 sm:pt-44 sm:pb-20">
@@ -26,7 +29,10 @@ export function PageHero({
 
       <div className="container-page relative">
         <Reveal effect="fade">
-          <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-1.5 text-sm text-muted-foreground">
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-8 flex items-center gap-1.5 text-sm text-muted-foreground"
+          >
             <Link href="/" className="transition hover:text-ink-900">
               Bosh sahifa
             </Link>
@@ -44,24 +50,41 @@ export function PageHero({
             ))}
           </nav>
         </Reveal>
-        <Reveal>
-          <Eyebrow>{eyebrow}</Eyebrow>
-        </Reveal>
-        <Reveal delay={80}>
-          <h1 className="mt-5 max-w-4xl text-5xl leading-[1.02] font-semibold text-ink-900 sm:text-6xl lg:text-7xl">
-            {title}
-          </h1>
-        </Reveal>
-        {text && (
-          <Reveal delay={160}>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">{text}</p>
-          </Reveal>
-        )}
-        {children && (
-          <Reveal delay={240} className="mt-10">
-            {children}
-          </Reveal>
-        )}
+        <div
+          className={
+            aside
+              ? "lg:grid lg:grid-cols-[1fr_auto] lg:items-center lg:gap-10"
+              : undefined
+          }
+        >
+          <div>
+            <Reveal>
+              <Eyebrow>{eyebrow}</Eyebrow>
+            </Reveal>
+            <Reveal delay={80}>
+              <h1 className="mt-5 max-w-4xl text-5xl leading-[1.02] font-semibold text-ink-900 sm:text-6xl lg:text-7xl">
+                {title}
+              </h1>
+            </Reveal>
+            {text && (
+              <Reveal delay={160}>
+                <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+                  {text}
+                </p>
+              </Reveal>
+            )}
+            {children && (
+              <Reveal delay={240} className="mt-10">
+                {children}
+              </Reveal>
+            )}
+          </div>
+          {aside && (
+            <Reveal effect="fade" delay={200} className="mt-6 flex justify-center lg:-my-10">
+              {aside}
+            </Reveal>
+          )}
+        </div>
       </div>
     </section>
   );

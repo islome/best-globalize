@@ -5,6 +5,7 @@ import { PageHero } from "@/components/site/page-hero";
 import { Accent } from "@/components/site/section";
 import { VacancyExplorer } from "@/components/site/vacancy-explorer";
 import { CtaBanner } from "@/components/site/cta-banner";
+import { Lottie } from "@/components/site/lottie";
 
 export const metadata: Metadata = {
   title: "Vakansiyalar",
@@ -26,9 +27,16 @@ export default async function VacanciesPage() {
             Ochiq <Accent>vakansiyalar</Accent>
           </>
         }
+        aside={
+          // The drawing fills only ~14–72% of the square file's height: show that band (16:10) so the
+          // empty top/bottom doesn't stretch the header.
+          <div className="aspect-[16/10] w-72 overflow-hidden sm:w-96 lg:w-[460px] xl:w-[520px]">
+            <Lottie src="/YZi4Nc5y6S.json" loop className="-mt-[12%] aspect-square w-full" />
+          </div>
+        }
         text="Hamkor ish beruvchilarning amaldagi takliflari: maosh, yashash joyi, ish vaqti va talablar. Davlatni tanlang va o‘zingizga mos ishni toping."
       />
-      <section className="container-page py-16 sm:py-20">
+      <section className="container-page pt-2 pb-16 sm:pb-20">
         <VacancyExplorer
           vacancies={vacancies}
           countries={countries.map(({ id, name, flag }) => ({ id, name, flag }))}
