@@ -12,7 +12,7 @@ export const site = {
   url: "https://namglobalize.uz",
   description:
     "Best Globalize Namangan filiali — chet elda qonuniy ish topish, hujjatlar tayyorlash, viza va ishga joylashishda professional yordam.",
-  phones: [{ label: "+998 97 520 57 77", href: "tel:+998975205777" }],
+  phones: [{ label: "+998 94 157 47 08", href: "tel:+998941574708" }],
   email: "akrommannonov@gmail.com",
   address: "To‘raqo‘rg‘on, Namangan viloyati",
   landmark: "Google Maps kodi: 2G36+H9J",
@@ -20,9 +20,12 @@ export const site = {
   mapEmbed: "https://maps.google.com/maps?q=2G36%2BH9J%20Toraqorgon%2C%20Uzbekistan&z=16&output=embed",
   hours: { days: "Dushanba – Shanba", time: "09:00 – 18:00", closed: "Yakshanba — dam olish" },
   socials: {
+    /** Telegram channel (footer icon). */
     telegram: "https://t.me/migrationuz",
-    /** "Bepul konsultatsiya" button in the header. Empty → the button shows but goes nowhere (link TBD). */
-    telegramConsult: "" as string,
+    /** Direct Telegram chat with the office number — every "yozish / so‘rash / maslahat" button. */
+    telegramChat: "https://t.me/+998941574708",
+    /** "Bepul konsultatsiya" button in the header. Empty → the button shows but goes nowhere. */
+    telegramConsult: "https://t.me/+998941574708" as string,
     whatsapp: "https://wa.me/998972307500",
     instagram: "https://www.instagram.com/globalagency_hr",
   },

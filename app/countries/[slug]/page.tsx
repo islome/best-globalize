@@ -183,7 +183,7 @@ async function CountryContent({ params }: { params: PageProps<"/countries/[slug]
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline-light">
-                <a href={site.socials.telegram} target="_blank" rel="noopener noreferrer">
+                <a href={site.socials.telegramChat} target="_blank" rel="noopener noreferrer">
                   <TelegramIcon className="size-4" />
                   Savol berish
                 </a>

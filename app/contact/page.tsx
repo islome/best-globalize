@@ -37,7 +37,7 @@ const cards = [
   {
     Icon: MessageCircle,
     title: "Telegram",
-    lines: [{ label: "@migrationuz", href: site.socials.telegram }],
+    lines: [{ label: site.phones[0].label, href: site.socials.telegramChat }],
     sub: "24/7 yozishingiz mumkin",
   },
 ];

@@ -18,13 +18,13 @@ export function VacancyExplorer({ vacancies, countries }: { vacancies: Vacancy[]
   React.useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("davlat");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from the URL after hydration
-    if (id && countries.some((c) => c.id === id)) setCountry(id);
-  }, [countries]);
+    if (id && vacancies.some((v) => v.country_id === id)) setCountry(id);
+  }, [vacancies]);
 
   const byId = new Map(countries.map((c) => [c.id, c]));
   const countFor = (id: string) => vacancies.filter((v) => v.country_id === id).length;
-  // Countries with vacancies first, then the rest, so every destination has a tab
-  const tabs = [...countries].sort((a, b) => Number(countFor(b.id) > 0) - Number(countFor(a.id) > 0));
+  // Only countries that currently have vacancies get a tab
+  const tabs = countries.filter((c) => countFor(c.id) > 0);
 
   const q = query.trim().toLowerCase();
   const list = vacancies.filter(
@@ -65,8 +65,7 @@ export function VacancyExplorer({ vacancies, countries }: { vacancies: Vacancy[]
                   "flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all duration-300",
                   active
                     ? "border-ink-900 bg-ink-900 text-white"
-                    : "border-ink-900/10 bg-white text-ink-700 hover:border-ink-900/30",
-                  !active && count === 0 && "opacity-60"
+                    : "border-ink-900/10 bg-white text-ink-700 hover:border-ink-900/30"
                 )}
               >
                 {t.flag && <span className="text-base">{t.flag}</span>}

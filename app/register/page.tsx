@@ -7,13 +7,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Accent, Eyebrow } from "@/components/site/section";
 import { Reveal } from "@/components/site/reveal";
 import { LeadForm, LeadFormSkeleton } from "@/components/site/lead-form";
+import { getCountries } from "@/lib/countries";
+import type { LeadVacancy } from "@/lib/leads";
 
 export const metadata: Metadata = {
   title: "Ma’lumot qoldirish",
   description: "Ma’lumotlaringizni qoldiring — 24 soat ichida siz bilan bog‘lanamiz.",
 };
 
-export default function RegisterPage() {
+export default function RegisterPage({ searchParams }: PageProps<"/register">) {
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-baby-100 via-baby-50 to-white pt-36 pb-24 sm:pt-44">
       <div className="pointer-events-none absolute inset-0 bg-dots mask-fade-b opacity-60" />
@@ -61,7 +63,7 @@ export default function RegisterPage() {
             </CardHeader>
             <CardContent>
               <Suspense fallback={<LeadFormSkeleton />}>
-                <LeadForm />
+                <RegisterForm searchParams={searchParams} />
               </Suspense>
             </CardContent>
           </Card>
@@ -69,4 +71,19 @@ export default function RegisterPage() {
       </div>
     </section>
   );
+}
+
+/** `/register?vakansiya=<vacancy id>` turns the form into an application for that vacancy. */
+async function RegisterForm({ searchParams }: { searchParams: PageProps<"/register">["searchParams"] }) {
+  const raw = (await searchParams).vakansiya;
+  const id = typeof raw === "string" ? raw : undefined;
+
+  let vacancy: LeadVacancy | undefined;
+  if (id) {
+    for (const c of await getCountries()) {
+      const v = c.vacancies.find((v) => v.id === id);
+      if (v) vacancy = { id: v.id, title: v.title, country: c.name, flag: c.flag, salary: v.salary };
+    }
+  }
+  return <LeadForm vacancy={vacancy} />;
 }

@@ -76,7 +76,7 @@ async function PostContent({ params }: { params: PageProps<"/blog/[slug]">["para
               <p className="text-muted-foreground">Telegramda yozing — 1 soat ichida javob beramiz.</p>
             </div>
             <Button asChild variant="ink">
-              <a href={site.socials.telegram} target="_blank" rel="noopener noreferrer">
+              <a href={site.socials.telegramChat} target="_blank" rel="noopener noreferrer">
                 <TelegramIcon className="size-4" />
                 Yozish
               </a>

@@ -77,7 +77,7 @@ export function VacancyCard({ vacancy: v, country }: { vacancy: Vacancy; country
 
       <div className="mt-auto pt-6">
         <Button asChild className="w-full" variant="ink">
-          <Link href="/register">
+          <Link href={`/register?vakansiya=${encodeURIComponent(v.id)}`}>
             Ariza qoldirish
             <ArrowRight />
           </Link>

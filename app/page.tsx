@@ -94,7 +94,7 @@ export default async function HomePage() {
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <a href={site.socials.telegram} target="_blank" rel="noopener noreferrer">
+                <a href={site.socials.telegramChat} target="_blank" rel="noopener noreferrer">
                   <TelegramIcon className="size-4 text-[#229ED9]" />
                   Maslahat olish
                 </a>

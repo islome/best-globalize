@@ -62,7 +62,7 @@ export default function FaqPage() {
             </p>
             <div className="relative mt-8 flex flex-col gap-3">
               <Button asChild size="lg">
-                <a href={site.socials.telegram} target="_blank" rel="noopener noreferrer">
+                <a href={site.socials.telegramChat} target="_blank" rel="noopener noreferrer">
                   <TelegramIcon className="size-4" />
                   Telegramda so‘rash
                 </a>

@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Loader2, X } from "lucide-react";
 
 import { submitLead } from "@/app/register/actions";
-import { goals, type LeadState } from "@/lib/leads";
+import { goals, type LeadState, type LeadVacancy } from "@/lib/leads";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,8 @@ function formatPhone(raw: string) {
   return parts.join(" ");
 }
 
-export function LeadForm() {
+/** `vacancy`: applying for a specific vacancy — shows it and skips the "Maqsadingiz" question. */
+export function LeadForm({ vacancy }: { vacancy?: LeadVacancy } = {}) {
   const [state, action, pending] = React.useActionState(submitLead, initial);
   const [phone, setPhone] = React.useState("");
 
@@ -39,6 +40,31 @@ export function LeadForm() {
 
   return (
     <form action={action} className="space-y-5" noValidate key={JSON.stringify(state.values ?? {})}>
+      {vacancy && (
+        <div className="flex items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-4">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-xl">{vacancy.flag}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold tracking-wide text-orange-700 uppercase">
+              Vakansiyaga ariza · {vacancy.country}
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 font-display text-lg font-semibold text-ink-900">
+              <BriefcaseBusiness className="size-4 shrink-0 text-orange-600" />
+              {vacancy.title}
+            </p>
+            {vacancy.salary && <p className="text-sm text-muted-foreground">{vacancy.salary} / oy</p>}
+          </div>
+          <Link
+            href="/register"
+            aria-label="Vakansiyasiz oddiy ariza"
+            title="Vakansiyasiz oddiy ariza"
+            className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-white hover:text-ink-900"
+          >
+            <X className="size-4" />
+          </Link>
+          <input type="hidden" name="vacancy" value={vacancy.id} />
+        </div>
+      )}
+
       <div className="space-y-2">
         <Label htmlFor="name">Ism va familiya</Label>
         <Input
@@ -76,22 +102,24 @@ export function LeadForm() {
         {state.errors?.phone && <p className="text-sm text-destructive">{state.errors.phone}</p>}
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="goal">Maqsadingiz</Label>
-        <Select name="goal" required defaultValue={state.values?.goal || undefined}>
-          <SelectTrigger id="goal" aria-invalid={!!state.errors?.goal}>
-            <SelectValue placeholder="Tanlang…" />
-          </SelectTrigger>
-          <SelectContent>
-            {goals.map((g) => (
-              <SelectItem key={g} value={g}>
-                {g}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {state.errors?.goal && <p className="text-sm text-destructive">{state.errors.goal}</p>}
-      </div>
+      {!vacancy && (
+        <div className="space-y-2">
+          <Label htmlFor="goal">Maqsadingiz</Label>
+          <Select name="goal" required defaultValue={state.values?.goal || undefined}>
+            <SelectTrigger id="goal" aria-invalid={!!state.errors?.goal}>
+              <SelectValue placeholder="Tanlang…" />
+            </SelectTrigger>
+            <SelectContent>
+              {goals.map((g) => (
+                <SelectItem key={g} value={g}>
+                  {g}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {state.errors?.goal && <p className="text-sm text-destructive">{state.errors.goal}</p>}
+        </div>
+      )}
 
       {state.status === "error" && state.message && !state.errors && (
         <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{state.message}</p>

@@ -212,7 +212,7 @@ export default async function GuidePage() {
                 </a>
               </Button>
               <Button asChild size="lg">
-                <a href={site.socials.telegram} target="_blank" rel="noopener noreferrer">
+                <a href={site.socials.telegramChat} target="_blank" rel="noopener noreferrer">
                   <TelegramIcon className="size-4" />
                   Telegram orqali yozish
                 </a>

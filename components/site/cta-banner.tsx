@@ -40,7 +40,7 @@ export function CtaBanner({
             </div>
             <div className="relative z-10 flex flex-col gap-3 sm:flex-row lg:flex-col lg:items-end">
               <Button asChild variant="ink" size="lg">
-                <a href={site.socials.telegram} target="_blank" rel="noopener noreferrer">
+                <a href={site.socials.telegramChat} target="_blank" rel="noopener noreferrer">
                   <TelegramIcon className="size-4" />
                   Telegramda yozish
                 </a>
