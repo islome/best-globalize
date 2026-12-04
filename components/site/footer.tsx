@@ -27,7 +27,7 @@ const columns = [
 ];
 
 export const socialLinks = [
-  { href: site.socials.telegram, label: "Telegram", Icon: TelegramIcon },
+  { href: site.socials.telegramChat, label: "Telegram", Icon: TelegramIcon },
   { href: site.socials.instagram, label: "Instagram", Icon: InstagramIcon },
   { href: site.socials.whatsapp, label: "WhatsApp", Icon: WhatsappIcon },
 ];

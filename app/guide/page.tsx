@@ -1,8 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowUpRight, CheckCircle2, Phone } from "lucide-react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  FileCheck2,
+  HandCoins,
+  IdCard,
+  type LucideIcon,
+  Phone,
+  Stethoscope,
+  UserX,
+} from "lucide-react";
 
 import { documents, site, warnings } from "@/lib/site";
+
+/** One icon per warning, matched by its title. */
+const warningIcons: Record<(typeof warnings)[number]["title"], LucideIcon> = {
+  "Pasport muddati": IdCard,
+  "Ma’lumotlar mosligi": FileCheck2,
+  "Tibbiy ma’lumotnoma": Stethoscope,
+  "Noma’lum vositachilar": UserX,
+  "Oldindan to‘lov": HandCoins,
+};
 import { getCountries } from "@/lib/countries";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,7 +80,10 @@ export default async function GuidePage() {
       </PageHero>
 
       {/* Process */}
-      <section id="jarayon" className="container-page scroll-mt-28 py-16 sm:py-24">
+      <section
+        id="jarayon"
+        className="container-page scroll-mt-28 py-16 sm:py-24"
+      >
         <div className="grid gap-12 lg:grid-cols-[1fr_1.6fr]">
           <div className="lg:sticky lg:top-32 lg:self-start">
             <SectionHeading
@@ -79,7 +101,10 @@ export default async function GuidePage() {
       </section>
 
       {/* Countries table */}
-      <section id="davlatlar" className="scroll-mt-28 bg-baby-100 py-20 sm:py-28">
+      <section
+        id="davlatlar"
+        className="scroll-mt-28 bg-baby-100 py-20 sm:py-28"
+      >
         <div className="container-page">
           <SectionHeading
             eyebrow="Ommabop mamlakatlar"
@@ -112,13 +137,17 @@ export default async function GuidePage() {
                           {c.name}
                         </span>
                       </TableCell>
-                      <TableCell className="min-w-56 text-ink-700">{c.popular_jobs.join(", ") || "—"}</TableCell>
+                      <TableCell className="min-w-56 text-ink-700">
+                        {c.popular_jobs.join(", ") || "—"}
+                      </TableCell>
                       <TableCell>
                         <span className="rounded-full bg-orange-50 px-3 py-1 font-display font-semibold whitespace-nowrap text-orange-700 ring-1 ring-orange-200">
                           {c.salary ?? "So‘rov bo‘yicha"}
                         </span>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-ink-700">{c.visa_duration ?? "Aniqlanadi"}</TableCell>
+                      <TableCell className="whitespace-nowrap text-ink-700">
+                        {c.visa_duration ?? "Aniqlanadi"}
+                      </TableCell>
                       <TableCell className="pr-6 text-right">
                         <Link
                           href={`/countries/${c.id}`}
@@ -132,7 +161,8 @@ export default async function GuidePage() {
                   ))}
                 </TableBody>
                 <TableCaption className="mb-5">
-                  Maosh va viza muddatlari taxminiy. Aniq ma’lumot uchun biz bilan bog‘laning.
+                  Maosh va viza muddatlari taxminiy. Aniq ma’lumot uchun biz
+                  bilan bog‘laning.
                 </TableCaption>
               </Table>
             </div>
@@ -152,19 +182,24 @@ export default async function GuidePage() {
             }
           />
           <ul className="mt-10 space-y-3">
-            {warnings.map((w, i) => (
-              <Reveal as="li" key={w.title} delay={i * 80}>
-                <div className="flex gap-4 rounded-2xl border border-orange-200 bg-orange-50/60 p-5 transition hover:bg-orange-50">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary">
-                    <AlertTriangle className="size-5 text-ink-900" />
-                  </span>
-                  <div>
-                    <p className="font-display font-semibold text-ink-900">{w.title}</p>
-                    <p className="mt-1 text-sm text-ink-700">{w.text}</p>
+            {warnings.map((w, i) => {
+              const Icon = warningIcons[w.title];
+              return (
+                <Reveal as="li" key={w.title} delay={i * 80}>
+                  <div className="flex gap-4 rounded-2xl border border-orange-200 bg-orange-50/60 p-5 transition hover:bg-orange-50">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary">
+                      <Icon className="size-5 text-ink-900" />
+                    </span>
+                    <div>
+                      <p className="font-display font-semibold text-ink-900">
+                        {w.title}
+                      </p>
+                      <p className="mt-1 text-sm text-ink-700">{w.text}</p>
+                    </div>
                   </div>
-                </div>
-              </Reveal>
-            ))}
+                </Reveal>
+              );
+            })}
           </ul>
         </div>
 
@@ -172,8 +207,12 @@ export default async function GuidePage() {
           <Reveal effect="right">
             <Card className="h-full gap-4 border-transparent bg-ink-900 text-white">
               <CardHeader>
-                <CardTitle className="text-3xl text-white">Asosiy hujjatlar ro‘yxati</CardTitle>
-                <p className="text-sm text-white/55">Ro‘yxat davlatga qarab farq qilishi mumkin.</p>
+                <CardTitle className="text-3xl text-white">
+                  Asosiy hujjatlar ro‘yxati
+                </CardTitle>
+                <p className="text-sm text-white/55">
+                  Ro‘yxat davlatga qarab farq qilishi mumkin.
+                </p>
               </CardHeader>
               <CardContent>
                 <ol className="divide-y divide-white/10">
@@ -202,7 +241,8 @@ export default async function GuidePage() {
               Savolingiz <Accent>bormi?</Accent>
             </h2>
             <p className="relative mx-auto mt-4 max-w-lg text-ink-700">
-              Qo‘ng‘iroq qiling yoki yozing — mutaxassislarimiz barcha savollaringizga javob beradi.
+              Qo‘ng‘iroq qiling yoki yozing — mutaxassislarimiz barcha
+              savollaringizga javob beradi.
             </p>
             <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Button asChild variant="ink" size="lg">
@@ -212,7 +252,11 @@ export default async function GuidePage() {
                 </a>
               </Button>
               <Button asChild size="lg">
-                <a href={site.socials.telegramChat} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={site.socials.telegramChat}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <TelegramIcon className="size-4" />
                   Telegram orqali yozish
                 </a>
