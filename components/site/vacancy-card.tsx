@@ -3,7 +3,6 @@ import {
   ArrowRight,
   BedDouble,
   Clock3,
-  FileText,
   GraduationCap,
   Languages,
   UserRound,
@@ -13,10 +12,22 @@ import {
 import type { Vacancy } from "@/lib/vacancies";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { VacancyDialog, type VacancyCountry } from "@/components/site/vacancy-dialog";
 
-type CountryRef = { id: string; name: string; flag: string };
-
-export function VacancyCard({ vacancy: v, country }: { vacancy: Vacancy; country?: CountryRef }) {
+/**
+ * Vacancy summary. "Batafsil" opens the full details modal, whose button leads to the application form.
+ * `showCountry={false}` hides the country line on the card (e.g. on that country's own page);
+ * the modal still names the country.
+ */
+export function VacancyCard({
+  vacancy: v,
+  country,
+  showCountry = true,
+}: {
+  vacancy: Vacancy;
+  country?: VacancyCountry;
+  showCountry?: boolean;
+}) {
   const who = [v.gender, v.age && `${v.age} yosh`].filter(Boolean).join(", ");
   const details = [
     { Icon: UserRound, label: "Kimlar uchun", value: who || null },
@@ -31,7 +42,7 @@ export function VacancyCard({ vacancy: v, country }: { vacancy: Vacancy; country
     <article className="flex h-full flex-col rounded-3xl border border-ink-900/8 bg-white p-6 transition hover:border-orange-300 hover:shadow-[0_30px_60px_-40px_rgb(11_32_39/0.4)]">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          {country && (
+          {country && showCountry && (
             <Link
               href={`/countries/${country.id}`}
               className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition hover:text-orange-600"
@@ -40,7 +51,13 @@ export function VacancyCard({ vacancy: v, country }: { vacancy: Vacancy; country
               {country.name}
             </Link>
           )}
-          <h3 className="mt-1 font-display text-xl font-semibold text-ink-900">{v.title}</h3>
+          <h3 className="mt-1 font-display text-xl font-semibold text-ink-900">
+            <VacancyDialog vacancy={v} country={country}>
+              <button type="button" className="text-left transition hover:text-orange-600">
+                {v.title}
+              </button>
+            </VacancyDialog>
+          </h3>
         </div>
         {v.overtime && <Badge variant="soft">Overtime bor</Badge>}
       </div>
@@ -64,24 +81,13 @@ export function VacancyCard({ vacancy: v, country }: { vacancy: Vacancy; country
         ))}
       </dl>
 
-      {v.notes && (
-        <details className="group mt-5 rounded-2xl bg-muted px-4 py-3 text-sm">
-          <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-ink-900">
-            <FileText className="size-4 text-orange-600" />
-            Kerakli hujjatlar
-            <span className="ml-auto text-muted-foreground transition group-open:rotate-90">›</span>
-          </summary>
-          <p className="mt-2 leading-relaxed text-ink-700">{v.notes}</p>
-        </details>
-      )}
-
       <div className="mt-auto pt-6">
-        <Button asChild className="w-full" variant="ink">
-          <Link href={`/register?vakansiya=${encodeURIComponent(v.id)}`}>
-            Ariza qoldirish
+        <VacancyDialog vacancy={v} country={country}>
+          <Button className="w-full" variant="ink">
+            Batafsil va ariza
             <ArrowRight />
-          </Link>
-        </Button>
+          </Button>
+        </VacancyDialog>
       </div>
     </article>
   );

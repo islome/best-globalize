@@ -230,7 +230,11 @@ async function CountryContent({ params }: { params: PageProps<"/countries/[slug]
           <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {vacancies.map((v, i) => (
               <Reveal key={v.id} delay={(i % 3) * 100}>
-                <VacancyCard vacancy={v} />
+                <VacancyCard
+                  vacancy={v}
+                  country={{ id: country.id, name: country.name, flag: country.flag }}
+                  showCountry={false}
+                />
               </Reveal>
             ))}
           </div>
