@@ -91,6 +91,55 @@ async function allowUser(userId: number) {
     .upsert({ user_id: userId })
 }
 
+/** Lead alerts and reports go to the admin plus everyone who entered the password. */
+async function recipients(): Promise<string[]> {
+  const ids = new Set(ADMIN_CHAT_ID.split(",").map((s) => s.trim()).filter(Boolean))
+  const { data } = await getSupabase().from("allowed_users").select("user_id")
+  for (const r of data ?? []) ids.add(String(r.user_id))
+  return [...ids]
+}
+
+/** Every Telegram copy of a lead alert as [chat_id, message_id] pairs (users.tg_messages + legacy admin copy). */
+function leadCopies(user: any): [string, number][] {
+  const copies = new Map<string, number>()
+  for (const [chatId, msgId] of Object.entries(user?.tg_messages ?? {})) {
+    if (typeof msgId === "number") copies.set(String(chatId), msgId)
+  }
+  const adminId = ADMIN_CHAT_ID.split(",")[0].trim()
+  if (user?.tg_message_id && !copies.has(adminId)) copies.set(adminId, user.tg_message_id)
+  return [...copies]
+}
+
+/** Rewrites every copy of a lead alert (and optionally one extra message, e.g. a /list result that was clicked). */
+async function editLeadCopies(
+  user: any,
+  text: string,
+  replyMarkup: unknown,
+  extra?: { chatId: number | string; messageId: number },
+) {
+  const targets = leadCopies(user)
+  if (extra && !targets.some(([c, m]) => c === String(extra.chatId) && m === extra.messageId)) {
+    targets.push([String(extra.chatId), extra.messageId])
+  }
+  await Promise.all(targets.map(([chatId, messageId]) =>
+    fetch(`${TELEGRAM_API}/editMessageText`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        message_id: messageId,
+        text,
+        parse_mode: "Markdown",
+        reply_markup: replyMarkup,
+      }),
+    })
+  ))
+}
+
+const doneButton = (id: unknown) => ({
+  inline_keyboard: [[{ text: "Yakunlash ✔️", callback_data: `done_${id}` }]],
+})
+
 async function notifyAdminUnauthorized(userId: number, username: string | undefined, text: string) {
   await fetch(`${TELEGRAM_API}/sendMessage`, {
     method: "POST",
@@ -170,7 +219,8 @@ serve(async (req) => {
     }
 
     if (body.type === "DELETE") {
-      await handleDelete(body.record)
+      // Supabase DB webhooks send the deleted row in old_record (record is null).
+      await handleDelete(body.old_record ?? body.record)
       return new Response("ok", { status: 200 })
     }
 
@@ -186,7 +236,7 @@ serve(async (req) => {
       // /start — hamma uchun ochiq, parol so'raladi
       if (text === "/start") {
         if (await isAllowed(userId)) {
-          await sendMainMenu()
+          await sendMainMenu(message.chat.id)
         } else {
           await sendPasswordPrompt(userId)
         }
@@ -198,7 +248,7 @@ serve(async (req) => {
         if (text === ACCESS_PASSWORD) {
           await allowUser(userId)
           await sendAccessGranted(userId)
-          await sendMainMenu()
+          await sendMainMenu(message.chat.id)
         } else {
           await notifyAdminUnauthorized(userId, username, text)
           await sendAccessDenied(userId)
@@ -208,18 +258,18 @@ serve(async (req) => {
 
       // ✅ Autentifikatsiya o'tgan — barcha commandlar
       if (text === "/stats" || text === "📊 Statistika") {
-        await handleStats()
+        await handleStats(message.chat.id)
         return new Response("ok", { status: 200 })
       }
 
       if (text === "/command1") {
-        await handleBotInfo()
+        await handleBotInfo(message.chat.id)
         return new Response("ok", { status: 200 })
       }
 
       if (text.startsWith("/qidir")) {
         const query = text.replace("/qidir", "").trim()
-        await handleSearch(query)
+        await handleSearch(message.chat.id, query)
         return new Response("ok", { status: 200 })
       }
     }
@@ -262,7 +312,7 @@ serve(async (req) => {
 // 🤖 BOT FUNCTIONS
 // ─────────────────────────────────────────────
 
-async function handleBotInfo() {
+async function handleBotInfo(chatId: number) {
   const text =
     `🤖 *Telegram Bot — Qo'llanma*\n\n` +
     `→ Yangi mijoz arizalari real\\-time\n` +
@@ -277,19 +327,19 @@ async function handleBotInfo() {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      chat_id: ADMIN_CHAT_ID,
+      chat_id: chatId,
       text,
       parse_mode: "MarkdownV2",
     }),
   })
 }
 
-async function sendMainMenu() {
+async function sendMainMenu(chatId: number) {
   await fetch(`${TELEGRAM_API}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      chat_id: ADMIN_CHAT_ID,
+      chat_id: chatId,
       text: "👋 Xush kelibsiz! Quyidagi tugmalardan foydalaning:",
       reply_markup: {
         keyboard: [
@@ -317,54 +367,71 @@ async function notifyAdmin(user: any) {
     `📞 *Tel:* +998${number}\n\n` +
     `📲 Qo'ng'iroq: +998${number}`
 
-  const response = await fetch(`${TELEGRAM_API}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: ADMIN_CHAT_ID,
-      text,
-      parse_mode: "Markdown",
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: "Yakunlash ✔️", callback_data: `done_${user.id}` }],
-        ],
-      },
-    }),
-  })
+  const adminId = ADMIN_CHAT_ID.split(",")[0].trim()
+  let json: any = null
+  const tgMessages: Record<string, number> = {}
 
-  const json = await response.json()
-  console.log("Telegram response:", JSON.stringify(json))
+  for (const chatId of await recipients()) {
+    const response = await fetch(`${TELEGRAM_API}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: "Markdown",
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "Yakunlash ✔️", callback_data: `done_${user.id}` }],
+          ],
+        },
+      }),
+    })
+    const res = await response.json()
+    console.log("Telegram response:", chatId, JSON.stringify(res))
+    if (res.ok) tgMessages[chatId] = res.result.message_id
+    // tg_message_id = admin's copy; status edits (handleUpdate/handleDelete) target that one.
+    if (chatId === adminId) json = res
+  }
 
-  if (json.ok) {
+  if (Object.keys(tgMessages).length > 0) {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     )
     await supabase
       .from("users")
-      .update({ tg_message_id: json.result.message_id })
+      .update({ tg_message_id: json?.ok ? json.result.message_id : null, tg_messages: tgMessages })
       .eq("id", user.id)
   }
 }
 
 async function handleDelete(user: any) {
-  if (!user.tg_message_id) return
+  const copies = leadCopies(user)
+  if (copies.length === 0) return
 
-  await fetch(`${TELEGRAM_API}/editMessageText`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: ADMIN_CHAT_ID,
-      message_id: user.tg_message_id,
-      text:
-        `🔴 *O'chirilgan*\n\n` +
-        `👤 *Ism:* ${user.full_name}\n` +
-        vacancyLines(user) +
-        `📞 *Tel:* +998${user.number}`,
-      parse_mode: "Markdown",
-      reply_markup: { inline_keyboard: [] },
-    }),
-  })
+  // 1) Every copy of the alert turns into "🔴 O'chirilgan" (button removed).
+  await editLeadCopies(
+    user,
+    `🔴 *O'chirilgan*\n\n` +
+      `👤 *Ism:* ${user.full_name}\n` +
+      vacancyLines(user) +
+      `📞 *Tel:* +998${user.number}`,
+    { inline_keyboard: [] },
+  )
+
+  // 2) Editing an old message is silent, so also post a short notice replying to each copy.
+  await Promise.all(copies.map(([chatId, messageId]) =>
+    fetch(`${TELEGRAM_API}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: `🗑 Ariza bazadan o'chirildi: *${md(user.full_name)}*, +998${md(user.number)}`,
+        parse_mode: "Markdown",
+        reply_parameters: { message_id: messageId, allow_sending_without_reply: true },
+      }),
+    })
+  ))
 }
 
 async function handleCallback(callback: any) {
@@ -373,7 +440,15 @@ async function handleCallback(callback: any) {
   const action = parts[0]
   const userId = parts.slice(1).join("-")
 
-  if (action !== "done") return
+  if (action !== "done") {
+    // e.g. "already_done" buttons — just stop the loading spinner.
+    await fetch(`${TELEGRAM_API}/answerCallbackQuery`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ callback_query_id: callbackId }),
+    })
+    return
+  }
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -411,20 +486,14 @@ async function handleCallback(callback: any) {
     `📊 *Status:* yakunlangan\n` +
     `📞 *Tel:* +998${user.number}`
 
-  await fetch(`${TELEGRAM_API}/editMessageText`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: message.chat.id,
-      message_id: message.message_id,
-      text: updatedText,
-      parse_mode: "Markdown",
-    }),
+  await editLeadCopies(user, updatedText, { inline_keyboard: [] }, {
+    chatId: message.chat.id,
+    messageId: message.message_id,
   })
 }
 
 async function handleUpdate(user: any) {
-  if (!user.tg_message_id) return
+  if (leadCopies(user).length === 0) return
 
   const statusEmoji: Record<string, string> = {
     "kutmoqda": "🕐",
@@ -446,19 +515,15 @@ async function handleUpdate(user: any) {
     `📊 *Status:* ${user.status}\n` +
     `📞 *Tel:* +998${user.number}`
 
-  await fetch(`${TELEGRAM_API}/editMessageText`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: ADMIN_CHAT_ID,
-      message_id: user.tg_message_id,
-      text: updatedText,
-      parse_mode: "Markdown",
-    }),
-  })
+  // Still pending → keep the "Yakunlash" button on every copy; otherwise remove it.
+  await editLeadCopies(
+    user,
+    updatedText,
+    user.status === "kutmoqda" ? doneButton(user.id) : { inline_keyboard: [] },
+  )
 }
 
-async function handleStats() {
+async function handleStats(chatId: number) {
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -482,7 +547,7 @@ async function handleStats() {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      chat_id: ADMIN_CHAT_ID,
+      chat_id: chatId,
       text,
       parse_mode: "Markdown",
       reply_markup: {
@@ -499,6 +564,7 @@ async function handleStats() {
 
 async function handleList(callback: any) {
   const { id: callbackId, data } = callback
+  const chatId = callback.message?.chat?.id ?? callback.from.id
   const filter = data.replace("list_", "")
 
   const statusMap: Record<string, string> = {
@@ -537,7 +603,7 @@ async function handleList(callback: any) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        chat_id: ADMIN_CHAT_ID,
+        chat_id: chatId,
         text: `${emoji} *${status}* — hech kim yo'q`,
         parse_mode: "Markdown",
       }),
@@ -564,7 +630,7 @@ async function handleList(callback: any) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        chat_id: ADMIN_CHAT_ID,
+        chat_id: chatId,
         text,
         parse_mode: "Markdown",
         reply_markup: { inline_keyboard: keyboard },
@@ -610,32 +676,34 @@ async function handleDailyReport() {
     `🕐 *Kutmoqda:* ${kutmoqda}\n` +
     `✅ *Yakunlangan:* ${yakunlangan}`
 
-  await fetch(`${TELEGRAM_API}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: ADMIN_CHAT_ID,
-      text,
-      parse_mode: "Markdown",
-      reply_markup: {
-        inline_keyboard: [
-          [
-            { text: "🟡 Kutmoqda", callback_data: "list_kutmoqda" },
-            { text: "🟢 Yakunlangan", callback_data: "list_yakunlangan" },
+  for (const chatId of await recipients()) {
+    await fetch(`${TELEGRAM_API}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: "Markdown",
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: "🟡 Kutmoqda", callback_data: "list_kutmoqda" },
+              { text: "🟢 Yakunlangan", callback_data: "list_yakunlangan" },
+            ],
           ],
-        ],
-      },
-    }),
-  })
+        },
+      }),
+    })
+  }
 }
 
-async function handleSearch(query: string) {
+async function handleSearch(chatId: number, query: string) {
   if (!query) {
     await fetch(`${TELEGRAM_API}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        chat_id: ADMIN_CHAT_ID,
+        chat_id: chatId,
         text: "🔍 Qidirish uchun: `/qidir Ism yoki telefon`",
         parse_mode: "Markdown",
       }),
@@ -659,7 +727,7 @@ async function handleSearch(query: string) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        chat_id: ADMIN_CHAT_ID,
+        chat_id: chatId,
         text: `🔍 *"${query}"* — hech narsa topilmadi`,
         parse_mode: "Markdown",
       }),
@@ -693,7 +761,7 @@ async function handleSearch(query: string) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        chat_id: ADMIN_CHAT_ID,
+        chat_id: chatId,
         text,
         parse_mode: "Markdown",
         reply_markup: { inline_keyboard: keyboard },
@@ -743,18 +811,20 @@ async function handlePendingReminder() {
       return `${i + 1}. 👤 ${u.full_name}\n    📞 +998${u.number}${vacancy}\n    ⏱ ${hours} soatdan beri kutmoqda`
     }).join("\n\n")
 
-  await fetch(`${TELEGRAM_API}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: ADMIN_CHAT_ID,
-      text,
-      parse_mode: "Markdown",
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: "📋 Ro'yxatni ko'rish", callback_data: "list_kutmoqda" }],
-        ],
-      },
-    }),
-  })
+  for (const chatId of await recipients()) {
+    await fetch(`${TELEGRAM_API}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: "Markdown",
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "📋 Ro'yxatni ko'rish", callback_data: "list_kutmoqda" }],
+          ],
+        },
+      }),
+    })
+  }
 }

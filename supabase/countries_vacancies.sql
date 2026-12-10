@@ -83,3 +83,28 @@ update public.countries set vacancies = $json$[
   }
 ]$json$::jsonb
 where id = 'sweden' and vacancies = '[]'::jsonb;
+
+-- South Korea: E-7-3 visa vacancy for car body repair & paint masters.
+-- Matches the existing Korea row by name; creates one only if no Korea row exists.
+insert into public.countries (id, name, name_en, flag, short_description, salary, language, popular_jobs, benefits, documents, process)
+select
+  'south-korea', 'Janubiy Koreya', 'South Korea', '🇰🇷',
+  'E-7 malakali ish vizasi asosida yuqori maoshli vakansiyalar.',
+  '$2100–2400', 'Koreys tili',
+  '["Avtomobil kuzovi ta’mirlovchi / bo‘yoqchi"]', '[]', '[]', '[]'
+where not exists (
+  select 1 from public.countries where name ilike '%koreya%' or name_en ilike '%korea%'
+);
+
+update public.countries
+set vacancies = coalesce(vacancies, '[]'::jsonb) || $json$[
+  {
+    "title": "Avtomobil kuzovi ta’mirlovchi va bo‘yoqchi (E-7-3 viza)",
+    "gender": "Erkak", "age": "18–43",
+    "requirements": "Kuzov ta’mirlash yoki bo‘yash sohasida kamida 5 yillik tasdiqlangan ish tajribasi. Jismonan sog‘lom bo‘lish.",
+    "salary": "$2,100 – 2,400", "overtime": true,
+    "notes": "Qo‘shimcha ish soatlari 150% stavkada to‘lanadi. Asosiy vazifalar: avtomobil kuzovlarini ta’mirlash, kuzov qismlarini tekislash va tiklash, payvandlash ishlari, avtomobillarni bo‘yash va rang moslashtirish, shpatlevka va silliqlash ishlari."
+  }
+]$json$::jsonb
+where (name ilike '%koreya%' or name_en ilike '%korea%')
+  and not coalesce(vacancies, '[]'::jsonb) @> '[{"title": "Avtomobil kuzovi ta’mirlovchi va bo‘yoqchi (E-7-3 viza)"}]'::jsonb;
