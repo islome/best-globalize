@@ -136,9 +136,15 @@ async function editLeadCopies(
   ))
 }
 
-const doneButton = (id: unknown) => ({
-  inline_keyboard: [[{ text: "Yakunlash ✔️", callback_data: `done_${id}` }]],
-})
+/** Lead flow: kutmoqda → qabul qilindi → yakunlangan. Buttons shown for the current status. */
+const ACCEPTED = "qabul qilindi"
+function leadButtons(id: unknown, status: string | null | undefined) {
+  const accept = { text: "Qabul qilindi 🔵", callback_data: `accept_${id}` }
+  const done = { text: "Yakunlash ✔️", callback_data: `done_${id}` }
+  if (!status || status === "kutmoqda") return { inline_keyboard: [[accept, done]] }
+  if (status === ACCEPTED || status === "ko'rib chiqilmoqda") return { inline_keyboard: [[done]] }
+  return { inline_keyboard: [] as unknown[] }
+}
 
 async function notifyAdminUnauthorized(userId: number, username: string | undefined, text: string) {
   await fetch(`${TELEGRAM_API}/sendMessage`, {
@@ -380,11 +386,7 @@ async function notifyAdmin(user: any) {
         chat_id: chatId,
         text,
         parse_mode: "Markdown",
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: "Yakunlash ✔️", callback_data: `done_${user.id}` }],
-          ],
-        },
+        reply_markup: leadButtons(user.id, "kutmoqda"),
       }),
     })
     const res = await response.json()
@@ -441,7 +443,8 @@ async function handleCallback(callback: any) {
   const action = parts[0]
   const userId = parts.slice(1).join("-")
 
-  if (action !== "done") {
+  const target = action === "done" ? "yakunlangan" : action === "accept" ? ACCEPTED : null
+  if (!target) {
     // e.g. "already_done" buttons — just stop the loading spinner.
     await fetch(`${TELEGRAM_API}/answerCallbackQuery`, {
       method: "POST",
@@ -458,7 +461,7 @@ async function handleCallback(callback: any) {
 
   await supabase
     .from("users")
-    .update({ status: "yakunlangan" })
+    .update({ status: target })
     .eq("id", userId)
 
   const { data: user } = await supabase
@@ -472,22 +475,23 @@ async function handleCallback(callback: any) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       callback_query_id: callbackId,
-      text: "✅ Yakunlandi!",
+      text: target === ACCEPTED ? "🔵 Qabul qilindi!" : "✅ Yakunlandi!",
     }),
   })
 
   const date = formatDate(user.created_at)
 
+  const header = target === ACCEPTED ? `🔵 *Qabul qilindi*` : `🟢 *Yakunlangan*`
   const updatedText =
-    `🟢 *Yakunlangan*\n\n` +
+    `${header}\n\n` +
     `👤 *Ism:* ${user.full_name}\n` +
     vacancyLines(user) +
     intentionLine(user) +
     `📅 *Sana:* ${date}\n` +
-    `📊 *Status:* yakunlangan\n` +
+    `📊 *Status:* ${target}\n` +
     `📞 *Tel:* +998${user.number}`
 
-  await editLeadCopies(user, updatedText, { inline_keyboard: [] }, {
+  await editLeadCopies(user, updatedText, leadButtons(user.id, target), {
     chatId: message.chat.id,
     messageId: message.message_id,
   })
@@ -501,6 +505,7 @@ async function handleUpdate(user: any) {
     "yakunlangan": "🟢",
     "bekor qilingan": "❌",
     "ko'rib chiqilmoqda": "👀",
+    [ACCEPTED]: "🔵",
   }
 
   const emoji = statusEmoji[user.status] ?? "🔄"
@@ -516,12 +521,8 @@ async function handleUpdate(user: any) {
     `📊 *Status:* ${user.status}\n` +
     `📞 *Tel:* +998${user.number}`
 
-  // Still pending → keep the "Yakunlash" button on every copy; otherwise remove it.
-  await editLeadCopies(
-    user,
-    updatedText,
-    user.status === "kutmoqda" ? doneButton(user.id) : { inline_keyboard: [] },
-  )
+  // Buttons follow the status: kutmoqda → both, qabul qilindi → Yakunlash, otherwise none.
+  await editLeadCopies(user, updatedText, leadButtons(user.id, user.status))
 }
 
 async function handleStats(chatId: number) {
@@ -536,12 +537,14 @@ async function handleStats(chatId: number) {
 
   const total = users?.length ?? 0
   const kutmoqda = users?.filter((u: any) => u.status === "kutmoqda").length ?? 0
+  const qabul = users?.filter((u: any) => u.status === ACCEPTED).length ?? 0
   const yakunlangan = users?.filter((u: any) => u.status === "yakunlangan").length ?? 0
 
   const text =
     `📊 *Statistika*\n\n` +
     `👥 *Jami:* ${total}\n` +
     `🕐 *Kutmoqda:* ${kutmoqda} ta\n` +
+    `🔵 *Qabul qilingan:* ${qabul} ta\n` +
     `✅ *Yakunlangan:* ${yakunlangan} ta`
 
   await fetch(`${TELEGRAM_API}/sendMessage`, {
@@ -555,8 +558,9 @@ async function handleStats(chatId: number) {
         inline_keyboard: [
           [
             { text: "🕐 Kutayotganlar", callback_data: "list_kutmoqda" },
-            { text: "✅ Yakunlanganlar", callback_data: "list_yakunlangan" },
+            { text: "🔵 Qabul qilinganlar", callback_data: "list_qabul" },
           ],
+          [{ text: "✅ Yakunlanganlar", callback_data: "list_yakunlangan" }],
         ],
       },
     }),
@@ -570,11 +574,13 @@ async function handleList(callback: any) {
 
   const statusMap: Record<string, string> = {
     "kutmoqda": "kutmoqda",
+    "qabul": ACCEPTED,
     "yakunlangan": "yakunlangan",
   }
 
   const emojiMap: Record<string, string> = {
     "kutmoqda": "🟡",
+    "qabul": "🔵",
     "yakunlangan": "🟢",
   }
 
@@ -623,8 +629,9 @@ async function handleList(callback: any) {
       intentionLine(u) +
       `📅 *Sana:* ${date}`
 
-    const keyboard = status === "kutmoqda"
-      ? [[{ text: "✅ Yakunlash", callback_data: `done_${u.id}` }]]
+    const buttons = leadButtons(u.id, status).inline_keyboard
+    const keyboard = buttons.length > 0
+      ? buttons
       : [[{ text: `${emoji} ${status}`, callback_data: "already_done" }]]
 
     await fetch(`${TELEGRAM_API}/sendMessage`, {
@@ -660,6 +667,7 @@ async function handleDailyReport() {
 
   const total = users?.length ?? 0
   const kutmoqda = users?.filter((u: any) => u.status === "kutmoqda").length ?? 0
+  const qabul = users?.filter((u: any) => u.status === ACCEPTED).length ?? 0
   const yakunlangan = users?.filter((u: any) => u.status === "yakunlangan").length ?? 0
   const todayCount = todayUsers?.length ?? 0
 
@@ -675,6 +683,7 @@ async function handleDailyReport() {
     `📥 *Bugun kelgan:* ${todayCount} ta\n\n` +
     `👥 *Jami:* ${total}\n` +
     `🕐 *Kutmoqda:* ${kutmoqda}\n` +
+    `🔵 *Qabul qilingan:* ${qabul}\n` +
     `✅ *Yakunlangan:* ${yakunlangan}`
 
   for (const chatId of await recipients()) {
@@ -738,6 +747,7 @@ async function handleSearch(chatId: number, query: string) {
 
   const statusEmoji: Record<string, string> = {
     "kutmoqda": "🟡",
+    [ACCEPTED]: "🔵",
     "yakunlangan": "🟢",
   }
 
@@ -754,8 +764,9 @@ async function handleSearch(chatId: number, query: string) {
       `📅 *Sana:* ${date}\n` +
       `${emoji} *Status:* ${u.status}`
 
-    const keyboard = u.status === "kutmoqda"
-      ? [[{ text: "✅ Yakunlash", callback_data: `done_${u.id}` }]]
+    const buttons = leadButtons(u.id, u.status).inline_keyboard
+    const keyboard = buttons.length > 0
+      ? buttons
       : [[{ text: `${emoji} ${u.status}`, callback_data: "already_done" }]]
 
     await fetch(`${TELEGRAM_API}/sendMessage`, {

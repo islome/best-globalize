@@ -108,16 +108,23 @@ function StatusResult({ result }: { result: LeadStatusResult }) {
   const cancelled = result.status === "bekor qilingan";
 
   return (
-    <div role="status" className="rounded-3xl border border-ink-900/8 bg-white p-6 animate-in fade-in duration-500 sm:p-8">
+    // Concentric with the parent Card (rounded-2xl, p-2 / sm:p-4, 1px border): the block breaks out of
+    // CardContent's px-6, so its radius = card radius − (card padding + border).
+    <div
+      role="status"
+      className="-mx-6 rounded-[calc(var(--radius-2xl)-0.5rem-1px)] bg-muted/60 p-6 animate-in fade-in duration-500 sm:rounded-[calc(var(--radius-2xl)-1rem-1px)] sm:p-7"
+    >
       <p className="text-sm text-muted-foreground">Salom, {result.firstName}!</p>
       <p className="mt-1 font-display text-xl font-semibold text-ink-900">
         Arizangiz {formatDate(result.createdAt)} da qabul qilingan
       </p>
       {result.vacancyTitle && (
-        <p className="mt-3 flex items-center gap-2 text-sm text-ink-700">
-          <BriefcaseBusiness className="size-4 shrink-0 text-orange-600" />
-          {result.vacancyTitle}
-          {result.vacancyCountry && <span className="text-muted-foreground">· {result.vacancyCountry}</span>}
+        <p className="mt-3 flex items-start gap-2 text-sm text-ink-700">
+          <BriefcaseBusiness className="mt-0.5 size-4 shrink-0 text-orange-600" />
+          <span>
+            {result.vacancyTitle}
+            {result.vacancyCountry && <span className="text-muted-foreground"> · {result.vacancyCountry}</span>}
+          </span>
         </p>
       )}
 
@@ -148,7 +155,7 @@ function StatusResult({ result }: { result: LeadStatusResult }) {
                     "relative grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold",
                     done && "bg-orange-500 text-white",
                     active && "bg-orange-100 text-orange-700 ring-2 ring-orange-500",
-                    !done && !active && "bg-muted text-muted-foreground",
+                    !done && !active && "bg-white text-muted-foreground ring-1 ring-ink-900/10",
                   )}
                 >
                   {done ? <Check className="size-4" /> : i + 1}
