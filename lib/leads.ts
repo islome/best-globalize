@@ -17,6 +17,8 @@ export type LeadState = {
   status: "idle" | "success" | "error";
   message?: string;
   errors?: Partial<Record<"name" | "phone" | "goal", string>>;
+  /** Tracking code shown after a successful submit; phone + code opens /status */
+  code?: string;
   /** Submitted values, echoed back so the form can keep them after a failed submit */
   values?: { name: string; goal: string };
 };

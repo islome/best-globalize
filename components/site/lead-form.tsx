@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 const initial: LeadState = { status: "idle" };
 
-function formatPhone(raw: string) {
+export function formatPhone(raw: string) {
   const d = raw.replace(/\D/g, "").slice(0, 9);
   const parts = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean);
   return parts.join(" ");
@@ -31,9 +31,25 @@ export function LeadForm({ vacancy }: { vacancy?: LeadVacancy } = {}) {
         <SuccessAnimation className="size-40 sm:size-44" />
         <h3 className="mt-2 font-display text-2xl font-semibold text-ink-900">Ariza yuborildi!</h3>
         <p className="mt-2 max-w-sm text-muted-foreground">{state.message}</p>
-        <Button asChild variant="outline" className="mt-8">
-          <Link href="/countries">Davlatlarni ko‘rish</Link>
-        </Button>
+        {state.code && (
+          <div className="mt-6 w-full max-w-xs rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4">
+            <p className="text-xs font-semibold tracking-wide text-orange-700 uppercase">Ariza kodingiz</p>
+            <p className="mt-1 font-mono text-3xl font-bold tracking-[0.25em] text-ink-900">{state.code}</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Kodni saqlab qo‘ying — telefon raqamingiz bilan ariza holatini kuzatasiz.
+            </p>
+          </div>
+        )}
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          {state.code && (
+            <Button asChild>
+              <Link href="/status">Ariza holatini ko‘rish</Link>
+            </Button>
+          )}
+          <Button asChild variant="outline">
+            <Link href="/countries">Davlatlarni ko‘rish</Link>
+          </Button>
+        </div>
       </div>
     );
   }

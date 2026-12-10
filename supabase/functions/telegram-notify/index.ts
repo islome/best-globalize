@@ -364,8 +364,9 @@ async function notifyAdmin(user: any) {
     intentionLine(user) +
     `📅 *Sana:* ${date}\n` +
     `📊 *Status:* ${status ?? "kutmoqda"}\n` +
-    `📞 *Tel:* +998${number}\n\n` +
-    `📲 Qo'ng'iroq: +998${number}`
+    `📞 *Tel:* +998${number}\n` +
+    (user.track_code ? `🔑 *Ariza kodi:* \`${user.track_code}\`\n` : "") +
+    `\n📲 Qo'ng'iroq: +998${number}`
 
   const adminId = ADMIN_CHAT_ID.split(",")[0].trim()
   let json: any = null

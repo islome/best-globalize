@@ -54,9 +54,10 @@ export async function submitLead(_prev: LeadState, formData: FormData): Promise<
     }
   }
 
-  const lead = { name, number, goal, vacancy };
+  const lead = { name, number, goal, vacancy, code: trackCode() };
+  let code: string | undefined;
   try {
-    await saveToSupabase(lead);
+    code = await saveToSupabase(lead);
   } catch (err) {
     console.error("[lead] Supabase:", err);
     return { status: "error", values, message: GENERIC_ERROR };
@@ -64,6 +65,7 @@ export async function submitLead(_prev: LeadState, formData: FormData): Promise<
 
   return {
     status: "success",
+    code,
     message: vacancy
       ? `Rahmat, ${name.split(" ")[0]}! ${vacancy.vacancy_country}dagi “${vacancy.vacancy_title}” vakansiyasiga arizangiz qabul qilindi — 24 soat ichida siz bilan bog‘lanamiz.`
       : `Rahmat, ${name.split(" ")[0]}! Arizangiz qabul qilindi — 24 soat ichida siz bilan bog‘lanamiz.`,
@@ -76,7 +78,14 @@ type VacancyFields = {
   vacancy_title: string;
   vacancy_salary: string | null;
 };
-type Lead = { name: string; number: string; goal: string; vacancy?: VacancyFields };
+type Lead = { name: string; number: string; goal: string; vacancy?: VacancyFields; code: string };
+
+/** 6-character code for "Arizam qayerda?" — no 0/O/1/I so it is easy to read out over the phone. */
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function trackCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+}
 
 async function findVacancy(id: string): Promise<VacancyFields | undefined> {
   for (const c of await getCountries()) {
@@ -85,29 +94,44 @@ async function findVacancy(id: string): Promise<VacancyFields | undefined> {
   }
 }
 
-async function saveToSupabase({ name, number, goal, vacancy }: Lead) {
+/** Saves the lead; returns its tracking code, or undefined if the track_code column doesn't exist yet. */
+async function saveToSupabase({ name, number, goal, vacancy, code }: Lead): Promise<string | undefined> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
     throw new Error("NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
   }
 
-  const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/users`, {
-    method: "POST",
-    headers: {
-      apikey: key,
-      // Legacy anon keys are JWTs and also go in Authorization; new `sb_publishable_…` keys must not.
-      ...(key.startsWith("sb_") ? {} : { Authorization: `Bearer ${key}` }),
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-    },
-    // Plain applications send exactly the original three columns.
-    body: JSON.stringify([{ full_name: name, number, intention: goal, ...vacancy }]),
-    cache: "no-store",
-  });
+  const insert = (row: Record<string, unknown>) =>
+    fetch(`${url.replace(/\/$/, "")}/rest/v1/users`, {
+      method: "POST",
+      headers: {
+        apikey: key,
+        // Legacy anon keys are JWTs and also go in Authorization; new `sb_publishable_…` keys must not.
+        ...(key.startsWith("sb_") ? {} : { Authorization: `Bearer ${key}` }),
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify([row]),
+      cache: "no-store",
+    });
+
+  const row = { full_name: name, number, intention: goal, ...vacancy };
+  // track_code: supabase/users_track_code.sql
+  let res = await insert({ ...row, track_code: code });
+  let saved: string | undefined = code;
 
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
-    throw new Error(`Supabase insert failed (${res.status}): ${detail}`);
+    // Column not created yet (SQL not run) → never lose the lead; save it without a code.
+    if (!detail.includes("track_code")) throw new Error(`Supabase insert failed (${res.status}): ${detail}`);
+    console.warn("[lead] track_code column missing — run supabase/users_track_code.sql");
+    res = await insert(row);
+    saved = undefined;
+    if (!res.ok) {
+      const detail2 = await res.text().catch(() => "");
+      throw new Error(`Supabase insert failed (${res.status}): ${detail2}`);
+    }
   }
+  return saved;
 }

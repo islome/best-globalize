@@ -22,6 +22,7 @@ const columns = [
       { href: "/faq", label: "Ko‘p so‘raladigan savollar" },
       { href: "/contact", label: "Bog‘lanish" },
       { href: "/register", label: "Ma’lumot qoldirish" },
+      { href: "/status", label: "Arizam qayerda?" },
     ],
   },
 ];
