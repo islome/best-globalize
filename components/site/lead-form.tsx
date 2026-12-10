@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SuccessAnimation } from "@/components/site/success-animation";
+import { CopyButton } from "@/components/site/copy-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const initial: LeadState = { status: "idle" };
@@ -34,7 +35,11 @@ export function LeadForm({ vacancy }: { vacancy?: LeadVacancy } = {}) {
         {state.code && (
           <div className="mt-6 w-full max-w-xs rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4">
             <p className="text-xs font-semibold tracking-wide text-orange-700 uppercase">Ariza kodingiz</p>
-            <p className="mt-1 font-mono text-3xl font-bold tracking-[0.25em] text-ink-900">{state.code}</p>
+            <div className="mt-1 flex items-center justify-center gap-2">
+              {/* pl-[0.25em] balances the trailing letter-spacing so the code stays visually centred */}
+              <p className="pl-[0.25em] font-mono text-3xl font-bold tracking-[0.25em] text-ink-900">{state.code}</p>
+              <CopyButton value={state.code} />
+            </div>
             <p className="mt-2 text-xs text-muted-foreground">
               Kodni saqlab qo‘ying — telefon raqamingiz bilan ariza holatini kuzatasiz.
             </p>

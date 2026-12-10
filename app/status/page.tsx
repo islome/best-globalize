@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { KeyRound, Phone, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, BriefcaseBusiness, FileCheck2, MessageCircleQuestion } from "lucide-react";
 
-import { site } from "@/lib/site";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHero } from "@/components/site/page-hero";
 import { Accent } from "@/components/site/section";
 import { Reveal } from "@/components/site/reveal";
-import { StatusForm } from "@/components/site/status-form";
+import { StatusLookup } from "@/components/site/status-form";
 
 export const metadata: Metadata = {
   title: "Arizam qayerda?",
@@ -14,10 +13,33 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+/** While waiting: give the visitor a useful next page instead of a dead end. */
+const whileWaiting = [
+  {
+    href: "/guide",
+    Icon: FileCheck2,
+    title: "Hujjatlarni tayyorlang",
+    text: "Qaysi hujjatlar kerak va ularni qanday tez tayyorlash — bosqichma-bosqich qo‘llanma.",
+  },
+  {
+    href: "/vacancies",
+    Icon: BriefcaseBusiness,
+    title: "Boshqa vakansiyalar",
+    text: "Maosh, talablar va sharoitlari bilan barcha ochiq vakansiyalar bir joyda.",
+  },
+  {
+    href: "/faq",
+    Icon: MessageCircleQuestion,
+    title: "Savollaringizga javob",
+    text: "Viza, to‘lovlar va ishga ketish haqida eng ko‘p beriladigan savollar.",
+  },
+];
+
 export default function StatusPage() {
   return (
     <>
       <PageHero
+        compact
         eyebrow="Ariza holati"
         crumbs={[{ label: "Arizam qayerda?" }]}
         title={
@@ -25,38 +47,37 @@ export default function StatusPage() {
             Arizangiz <Accent>qayerda?</Accent>
           </>
         }
-        text="Telefon raqamingiz va ariza kodingizni kiriting — arizangiz qaysi bosqichda ekanini darhol ko‘rasiz."
+        text="Raqamingiz va ariza kodingizni kiriting — qaysi bosqichda ekanini darhol ko‘rasiz."
       />
-      <section className="container-page grid items-start gap-12 py-16 sm:py-24 lg:grid-cols-[1.3fr_1fr]">
-        <Reveal effect="zoom">
-          <Card className="border-ink-900/8 p-2 shadow-[0_40px_80px_-40px_rgb(11_32_39/0.4)] sm:p-4">
-            <CardHeader>
-              <CardTitle className="text-3xl">Holatni tekshirish</CardTitle>
-              <CardDescription>Ikkala maydonni to‘ldiring.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <StatusForm />
-            </CardContent>
-          </Card>
-        </Reveal>
 
-        <ul className="space-y-4">
-          {[
-            { Icon: KeyRound, t: "Kod qayerda?", s: "Ariza yuborilgandan keyin ekranda 6 belgili kod chiqadi." },
-            { Icon: ShieldCheck, t: "Ma’lumotlaringiz himoyalangan", s: "Holat faqat telefon raqam va kod mos kelganda ko‘rinadi." },
-            { Icon: Phone, t: site.phones[0].label, s: `Kodni unutdingizmi? Qo‘ng‘iroq qiling · ${site.hours.time}` },
-          ].map(({ Icon, t, s }, i) => (
-            <Reveal as="li" key={t} delay={120 + i * 80} className="flex items-center gap-4">
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white shadow-sm ring-1 ring-ink-900/5">
-                <Icon className="size-5 text-orange-600" />
-              </span>
-              <div>
-                <p className="font-semibold text-ink-900">{t}</p>
-                <p className="text-sm text-muted-foreground">{s}</p>
-              </div>
+      <section className="container-page pt-4 pb-12 sm:pb-16">
+        <Reveal effect="fade">
+          <StatusLookup />
+        </Reveal>
+      </section>
+
+      <section className="container-page pb-20 sm:pb-24">
+        <h2 className="font-display text-2xl font-semibold text-ink-900">Kutish paytida</h2>
+        <p className="mt-1 text-muted-foreground">Vaqtni foydali o‘tkazing — jarayon shunda tezroq ketadi.</p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          {whileWaiting.map(({ href, Icon, title, text }, i) => (
+            <Reveal key={href} delay={i * 80}>
+              <Link
+                href={href}
+                className="group flex h-full flex-col rounded-[28px] border border-ink-900/8 bg-white p-6 transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-[0_24px_48px_-32px_rgb(11_32_39/0.35)]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="grid size-11 place-items-center rounded-full bg-orange-50 text-orange-600">
+                    <Icon className="size-5" />
+                  </span>
+                  <ArrowUpRight className="size-5 text-ink-900/30 transition group-hover:text-orange-600" />
+                </div>
+                <p className="mt-5 font-semibold text-ink-900">{title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</p>
+              </Link>
             </Reveal>
           ))}
-        </ul>
+        </div>
       </section>
     </>
   );

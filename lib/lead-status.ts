@@ -13,7 +13,7 @@ export type StatusState = {
   message?: string;
   errors?: Partial<Record<"phone" | "code", string>>;
   result?: LeadStatusResult;
-  values?: { code: string };
+  values?: { phone: string; code: string };
 };
 
 export const STATUS_STEPS = [
@@ -27,4 +27,33 @@ export function stepIndex(status: string): number {
   // Older status set by hand in the database — same stage as "qabul qilindi".
   if (status === "ko'rib chiqilmoqda") return 1;
   return STATUS_STEPS.findIndex((s) => s.key === status);
+}
+
+/** "Keyingi qadam" band under the result — what the person can do while they wait. */
+export const NEXT_STEPS: Record<string, { title: string; text: string; cta: { label: string; href: string } }> = {
+  kutmoqda: {
+    title: "Qo‘ng‘iroqni kuting",
+    text: "Mutaxassisimiz ish vaqtida 24 soat ichida qo‘ng‘iroq qiladi — telefoningiz yoniq bo‘lsin. Shoshilinch bo‘lsa, Telegramda yozing.",
+    cta: { label: "Qaysi hujjatlar kerak?", href: "/guide" },
+  },
+  "qabul qilindi": {
+    title: "Hujjatlarni tayyorlang",
+    text: "Mutaxassis siz bilan ishlamoqda. Zagran pasport, rasm va boshqa hujjatlarni oldindan tayyorlab qo‘ysangiz, jarayon tezlashadi.",
+    cta: { label: "Qo‘llanmani ochish", href: "/guide" },
+  },
+  yakunlangan: {
+    title: "Yangi imkoniyatlar",
+    text: "Arizangiz bo‘yicha ish yakunlandi. Boshqa davlatlar va yangi vakansiyalarni ham ko‘rib chiqing.",
+    cta: { label: "Vakansiyalarni ko‘rish", href: "/vacancies" },
+  },
+  "bekor qilingan": {
+    title: "Biz bilan bog‘laning",
+    text: "Ariza bekor qilingan. Sababini bilish yoki qayta topshirish uchun bizga yozing yoki qo‘ng‘iroq qiling.",
+    cta: { label: "Yangi ariza qoldirish", href: "/register" },
+  },
+};
+
+export function nextStep(status: string) {
+  if (status === "ko'rib chiqilmoqda") return NEXT_STEPS["qabul qilindi"];
+  return NEXT_STEPS[status] ?? NEXT_STEPS.kutmoqda;
 }

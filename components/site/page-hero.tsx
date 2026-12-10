@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 
 import { Reveal } from "@/components/site/reveal";
 import { Eyebrow } from "@/components/site/section";
+import { cn } from "@/lib/utils";
 
 export function PageHero({
   eyebrow,
@@ -12,6 +13,7 @@ export function PageHero({
   crumbs = [],
   children,
   aside,
+  compact = false,
 }: {
   eyebrow: string;
   title: React.ReactNode;
@@ -20,9 +22,16 @@ export function PageHero({
   children?: React.ReactNode;
   /** Optional illustration: under the text on small screens, to the right of the heading on large ones */
   aside?: React.ReactNode;
+  /** Shorter hero for task pages (e.g. /status) so the main content starts on the first screen */
+  compact?: boolean;
 }) {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-baby-100 via-baby-50 to-white pt-36 pb-16 sm:pt-44 sm:pb-20">
+    <section
+      className={cn(
+        "relative overflow-hidden bg-gradient-to-b from-baby-100 via-baby-50 to-white",
+        compact ? "pt-28 pb-6 sm:pt-36 sm:pb-8" : "pt-36 pb-16 sm:pt-44 sm:pb-20",
+      )}
+    >
       <div className="pointer-events-none absolute inset-0 bg-dots mask-fade-b opacity-60" />
       <div className="pointer-events-none absolute -top-24 -right-24 size-[460px] rounded-full bg-orange-300/30 blur-[110px]" />
       <div className="pointer-events-none absolute top-40 -left-32 size-[360px] rounded-full bg-baby-300/50 blur-[100px]" />
@@ -31,7 +40,7 @@ export function PageHero({
         <Reveal effect="fade">
           <nav
             aria-label="Breadcrumb"
-            className="mb-8 flex items-center gap-1.5 text-sm text-muted-foreground"
+            className={cn("flex items-center gap-1.5 text-sm text-muted-foreground", compact ? "mb-5" : "mb-8")}
           >
             <Link href="/" className="transition hover:text-ink-900">
               Bosh sahifa
@@ -62,13 +71,18 @@ export function PageHero({
               <Eyebrow>{eyebrow}</Eyebrow>
             </Reveal>
             <Reveal delay={80}>
-              <h1 className="mt-5 max-w-4xl text-5xl leading-[1.02] font-semibold text-ink-900 sm:text-6xl lg:text-7xl">
+              <h1
+                className={cn(
+                  "max-w-4xl leading-[1.02] font-semibold text-ink-900",
+                  compact ? "mt-3 text-4xl sm:text-5xl" : "mt-5 text-5xl sm:text-6xl lg:text-7xl",
+                )}
+              >
                 {title}
               </h1>
             </Reveal>
             {text && (
               <Reveal delay={160}>
-                <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+                <p className={cn("max-w-2xl leading-relaxed text-muted-foreground", compact ? "mt-3 text-base sm:text-lg" : "mt-6 text-lg")}>
                   {text}
                 </p>
               </Reveal>

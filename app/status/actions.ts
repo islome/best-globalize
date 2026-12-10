@@ -12,7 +12,7 @@ const GENERIC_ERROR = "Xatolik yuz berdi. Iltimos, qayta urinib ko‘ring yoki b
 export async function checkStatus(_prev: StatusState, formData: FormData): Promise<StatusState> {
   const number = String(formData.get("phone") ?? "").replace(/\D/g, "");
   const code = String(formData.get("code") ?? "").trim().toUpperCase().replace(/\s/g, "");
-  const values = { code };
+  const values = { phone: number, code };
 
   const errors: StatusState["errors"] = {};
   if (number.length !== 9) errors.phone = "Telefon raqamini to‘liq kiriting (9 ta raqam)";
