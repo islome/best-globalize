@@ -297,8 +297,29 @@ async function staffDirectory(excludeId: number | string): Promise<Staff[]> {
   }))
 }
 
-/** Sends one staff message with 👍 / 👎 buttons. Returns true if Telegram accepted it. */
+/**
+ * Sends one staff message with ✅ / ❌ buttons and logs it in staff_messages (for stats and reminders).
+ * Buttons carry the row id (rx_ok_<id>). If the table is missing, falls back to rx_u_<adminId> (no logging).
+ */
 async function deliverStaffMessage(adminId: number | string, staffId: string, body: string): Promise<boolean> {
+  const db = getSupabase()
+  const { data: row, error } = await db
+    .from("staff_messages")
+    .insert({ admin_id: Number(adminId), staff_id: Number(staffId), text: body })
+    .select("id")
+    .single()
+  if (error) console.error("staff_messages insert:", error.message)
+
+  const buttons = row
+    ? [
+      { text: "✅ Tushundim", callback_data: `rx_ok_${row.id}` },
+      { text: "❌ Bajara olmayman", callback_data: `rx_no_${row.id}` },
+    ]
+    : [
+      { text: "✅ Tushundim", callback_data: `rx_u_${adminId}` },
+      { text: "❌ Bajara olmayman", callback_data: `rx_d_${adminId}` },
+    ]
+
   const res = await fetch(`${TELEGRAM_API}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -306,14 +327,14 @@ async function deliverStaffMessage(adminId: number | string, staffId: string, bo
       chat_id: staffId,
       text: `${STAFF_MSG_HEADER}\n\n${esc(body)}`,
       parse_mode: "HTML",
-      reply_markup: {
-        inline_keyboard: [[
-          { text: "👍 Yaxshi", callback_data: `rx_u_${adminId}` },
-          { text: "👎 Yomon", callback_data: `rx_d_${adminId}` },
-        ]],
-      },
+      reply_markup: { inline_keyboard: [buttons] },
     }),
   }).then((r) => r.json()).catch(() => null)
+
+  if (row) {
+    if (res?.ok) await db.from("staff_messages").update({ tg_message_id: res.result.message_id }).eq("id", row.id)
+    else await db.from("staff_messages").delete().eq("id", row.id) // never reached them → not "pending"
+  }
   return !!res?.ok
 }
 
@@ -460,43 +481,184 @@ async function handlePickRecipient(callback: any) {
   })
 }
 
-/** Staff pressed 👍 / 👎: lock the buttons on their message and tell the admin who answered what. */
+/** "6 daq", "2 soat", "3 kun" */
+function fmtDuration(ms: number): string {
+  const min = Math.max(1, Math.round(ms / 60000))
+  if (min < 60) return `${min} daq`
+  const h = Math.round(min / 60)
+  if (h < 24) return `${h} soat`
+  return `${Math.round(h / 24)} kun`
+}
+
+/**
+ * Staff pressed ✅ / ❌. New buttons: rx_ok_<rowId> / rx_no_<rowId> (saved in staff_messages).
+ * Old buttons (before the table): rx_u_<adminId> / rx_d_<adminId> (👍 / 👎, not saved).
+ */
 async function handleReaction(callback: any) {
-  const [, kind, adminId] = String(callback.data).split("_")
-  const good = kind === "u"
-  const emoji = good ? "👍" : "👎"
-
-  await fetch(`${TELEGRAM_API}/answerCallbackQuery`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ callback_query_id: callback.id, text: `${emoji} Javobingiz yuborildi` }),
-  })
-
+  const [, kind, ref] = String(callback.data).split("_")
   const msg = callback.message
-  if (msg) {
-    await fetch(`${TELEGRAM_API}/editMessageReplyMarkup`, {
+  const answer = (text: string) =>
+    fetch(`${TELEGRAM_API}/answerCallbackQuery`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ callback_query_id: callback.id, text }),
+    })
+  const lockButtons = (label: string) =>
+    msg && fetch(`${TELEGRAM_API}/editMessageReplyMarkup`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         chat_id: msg.chat.id,
         message_id: msg.message_id,
-        reply_markup: {
-          inline_keyboard: [[{ text: `${emoji} Javobingiz yuborildi`, callback_data: "already_done" }]],
-        },
+        reply_markup: { inline_keyboard: [[{ text: label, callback_data: "already_done" }]] },
       }),
     })
+
+  const legacy = kind === "u" || kind === "d"
+  const ok = kind === "ok" || kind === "u"
+  const emoji = legacy ? (ok ? "👍" : "👎") : (ok ? "✅" : "❌")
+  const label = legacy ? (ok ? "Yaxshi" : "Yomon") : (ok ? "Tushundim" : "Bajara olmayman")
+
+  let adminId = legacy ? ref : ""
+  let quoteSource = String(msg?.text ?? "").replace(STAFF_MSG_HEADER, "").trim()
+  let took = ""
+
+  if (!legacy) {
+    const { data } = await getSupabase()
+      .from("staff_messages")
+      .update({ reaction: ok ? "ok" : "no", reacted_at: new Date().toISOString() })
+      .eq("id", Number(ref))
+      .eq("staff_id", callback.from.id)
+      .is("reaction", null)
+      .select("admin_id, text, sent_at")
+    const row = data?.[0]
+    if (!row) {
+      await answer("Javobingiz allaqachon yuborilgan")
+      await lockButtons("✔️ Javob berilgan")
+      return
+    }
+    adminId = String(row.admin_id)
+    quoteSource = row.text
+    took = fmtDuration(Date.now() - new Date(row.sent_at).getTime())
   }
 
-  // The staff message text is "📩 Admindan xabar\n\n<matn>" — quote the matn back to the admin.
-  const original = String(msg?.text ?? "").replace(STAFF_MSG_HEADER, "").trim()
-  const quote = original.length > 120 ? `${original.slice(0, 120)}…` : original
+  await answer(`${emoji} Javobingiz yuborildi`)
+  await lockButtons(`${emoji} ${label}`)
+
+  const quote = quoteSource.length > 120 ? `${quoteSource.slice(0, 120)}…` : quoteSource
   if (adminId && /^\d+$/.test(adminId)) {
     await sendHtml(
       adminId,
-      `${emoji} ${who(callback.from)} xabaringizga <b>${good ? "Yaxshi" : "Yomon"}</b> deb javob berdi` +
+      `${emoji} ${who(callback.from)}: <b>${label}</b>` + (took ? ` · ${took} ichida` : "") +
         (quote ? `\n\n<i>«${esc(quote)}»</i>` : ""),
     )
   }
+}
+
+// ─────────────────────────────────────────────
+// ⏰ ESLATMA va 👥 XODIMLAR STATISTIKASI
+// ─────────────────────────────────────────────
+
+const REMIND_AFTER_HOURS = 2
+
+/** Hourly (pg_cron → {"type":"STAFF_REMINDERS"}): nudge staff once if they haven't answered in 2 h. */
+async function handleStaffReminders() {
+  const hour = Number(new Date().toLocaleString("en-GB", { timeZone: "Asia/Tashkent", hour: "2-digit", hour12: false }))
+  if (hour < 8 || hour >= 21) return // kechasi bezovta qilmaymiz
+
+  const db = getSupabase()
+  const now = Date.now()
+  const { data } = await db
+    .from("staff_messages")
+    .select("id, admin_id, staff_id, text, tg_message_id, sent_at")
+    .is("reaction", null)
+    .is("reminded_at", null)
+    .lt("sent_at", new Date(now - REMIND_AFTER_HOURS * 3600_000).toISOString())
+    .gt("sent_at", new Date(now - 7 * 86400_000).toISOString()) // eski xabarlarni qo'zg'atmaymiz
+  const rows = data ?? []
+  if (rows.length === 0) return
+
+  const staff = await staffDirectory(0)
+  const nameOf = (id: number) => staff.find((s) => s.id === String(id))?.name ?? String(id)
+  const reminded: Record<string, string[]> = {}
+
+  for (const r of rows) {
+    const res = await fetch(`${TELEGRAM_API}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: r.staff_id,
+        text: "⏰ Admin xabariga hali javob bermadingiz. Iltimos, tugmalardan birini bosing 👆",
+        ...(r.tg_message_id
+          ? { reply_parameters: { message_id: r.tg_message_id, allow_sending_without_reply: true } }
+          : {}),
+      }),
+    }).then((x) => x.json()).catch(() => null)
+    await db.from("staff_messages").update({ reminded_at: new Date().toISOString() }).eq("id", r.id)
+    if (res?.ok) {
+      const short = r.text.length > 40 ? `${r.text.slice(0, 40)}…` : r.text
+      ;(reminded[r.admin_id] ??= []).push(`• ${esc(nameOf(r.staff_id))} — «${esc(short)}»`)
+    }
+  }
+
+  for (const [adminId, lines] of Object.entries(reminded)) {
+    await sendHtml(adminId, `⏰ <b>Javob bermaganlarga eslatma yuborildi (${lines.length})</b>\n\n${lines.join("\n")}`)
+  }
+}
+
+/** /stats → 👥 Xodimlar: per-staff answers for the last 30 days + who still hasn't answered. */
+async function handleStaffStats(chatId: number) {
+  const since = new Date(Date.now() - 30 * 86400_000).toISOString()
+  const { data, error } = await getSupabase()
+    .from("staff_messages")
+    .select("staff_id, text, sent_at, reaction, reacted_at")
+    .gt("sent_at", since)
+    .order("sent_at", { ascending: false })
+
+  if (error) {
+    await sendHtml(chatId, "⚠️ Xodimlar statistikasi uchun <code>staff_messages</code> jadvali kerak (supabase/staff_messages.sql).")
+    return
+  }
+  const rows = data ?? []
+  if (rows.length === 0) {
+    await sendHtml(chatId, "👥 Oxirgi 30 kunda xodimlarga xabar yuborilmagan.\nYuborish: <code>/xabar matn</code>")
+    return
+  }
+
+  const staff = await staffDirectory(0)
+  const nameOf = (id: number) => staff.find((s) => s.id === String(id))?.name ?? String(id)
+
+  const byStaff = new Map<number, any[]>()
+  for (const r of rows) byStaff.set(r.staff_id, [...(byStaff.get(r.staff_id) ?? []), r])
+
+  const blocks = [...byStaff.entries()]
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([id, list]) => {
+      const okN = list.filter((r) => r.reaction === "ok").length
+      const noN = list.filter((r) => r.reaction === "no").length
+      const waitN = list.filter((r) => !r.reaction).length
+      const answered = list.filter((r) => r.reacted_at)
+      const avg = answered.length
+        ? fmtDuration(answered.reduce((sum, r) => sum + (+new Date(r.reacted_at) - +new Date(r.sent_at)), 0) / answered.length)
+        : "—"
+      return `<b>${esc(nameOf(id))}</b> — ${list.length} xabar\n` +
+        `    ✅ ${okN} · ❌ ${noN} · ⏳ ${waitN} · ⏱ o'rtacha ${avg}`
+    })
+
+  const pending = rows.filter((r) => !r.reaction)
+  const pendingLines = pending.slice(0, 10).map((r) => {
+    const short = r.text.length > 40 ? `${r.text.slice(0, 40)}…` : r.text
+    return `• ${esc(nameOf(r.staff_id))} — «${esc(short)}» (${fmtDuration(Date.now() - +new Date(r.sent_at))} oldin)`
+  })
+
+  await sendHtml(
+    chatId,
+    `👥 <b>Xodimlar javoblari</b> (oxirgi 30 kun)\n\n${blocks.join("\n\n")}` +
+      (pending.length
+        ? `\n\n⏳ <b>Javob kutilmoqda (${pending.length})</b>\n${pendingLines.join("\n")}` +
+          (pending.length > 10 ? `\n… va yana ${pending.length - 10} ta` : "")
+        : "\n\n🎉 Hamma javob bergan."),
+  )
 }
 
 function helpText(admin: boolean): string {
@@ -572,6 +734,11 @@ serve(async (req) => {
     // --- Supabase webhook eventlar (auth shart emas) ---
     if (body.type === "PENDING_REMINDER") {
       await handlePendingReminder()
+      return new Response("ok", { status: 200 })
+    }
+
+    if (body.type === "STAFF_REMINDERS") {
+      await handleStaffReminders()
       return new Response("ok", { status: 200 })
     }
 
@@ -705,7 +872,14 @@ serve(async (req) => {
         return new Response("ok", { status: 200 })
       }
 
-      if (callbackQuery.data?.startsWith("xs_")) {
+      if (callbackQuery.data === "staff_stats") {
+        await fetch(`${TELEGRAM_API}/answerCallbackQuery`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ callback_query_id: callbackQuery.id }),
+        })
+        if (isAdminId(userId)) await handleStaffStats(callbackQuery.message?.chat?.id ?? userId)
+      } else if (callbackQuery.data?.startsWith("xs_")) {
         await handlePickRecipient(callbackQuery)
       } else if (callbackQuery.data?.startsWith("rx_")) {
         await handleReaction(callbackQuery)
@@ -971,6 +1145,7 @@ async function handleStats(chatId: number) {
             { text: "🔵 Qabul qilinganlar", callback_data: "list_qabul" },
           ],
           [{ text: "✅ Yakunlanganlar", callback_data: "list_yakunlangan" }],
+          ...(isAdminId(chatId) ? [[{ text: "👥 Xodimlar javoblari", callback_data: "staff_stats" }]] : []),
         ],
       },
     }),
